@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +45,23 @@ Route::middleware(['auth:staff,web', 'can:access-admin'])->prefix('admin')->name
             ->name('categories.destroy');
     });
 
-    Route::inertia('/products', 'admin/products')
-        ->name('products');
+    Route::middleware('can:manage-products')->group(function () {
+        Route::get('/products', [ProductController::class, 'index'])
+            ->name('products');
+
+        Route::get('/products/create', [ProductController::class, 'create'])
+            ->name('products.create');
+
+        Route::post('/products', [ProductController::class, 'store'])
+            ->name('products.store');
+
+        Route::get('/products/{product}/edit', [ProductController::class, 'edit'])
+            ->name('products.edit');
+
+        Route::patch('/products/{product}', [ProductController::class, 'update'])
+            ->name('products.update');
+
+        Route::delete('/products/{product}', [ProductController::class, 'destroy'])
+            ->name('products.destroy');
+    });
 });

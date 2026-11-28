@@ -27,7 +27,7 @@ test('lists categories with their product counts', function () {
         ->get(route('admin.categories'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('admin/categories')
+            ->component('admin/categories/index')
             ->has('categories', 2)
             ->where('categories.0.id', $category1->id)
             ->where('categories.0.products_count', 2)

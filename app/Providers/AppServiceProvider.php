@@ -58,6 +58,14 @@ class AppServiceProvider extends ServiceProvider
                     ->whereRelation('permissions', 'permissions.name', 'manage-categories')
                     ->exists();
         });
+
+        Gate::define('manage-products', function (User|Staff $account): bool {
+            return $account instanceof Staff
+                && $account->is_active
+                && $account->role()
+                    ->whereRelation('permissions', 'permissions.name', 'manage-products')
+                    ->exists();
+        });
     }
 
     /**
