@@ -19,7 +19,7 @@ class CategoryController extends Controller
             ->orderBy('name')
             ->get();
 
-        return Inertia::render('admin/categories', [
+        return Inertia::render('admin/categories/index', [
             'categories' => $categories,
         ]);
     }

@@ -1,3 +1,4 @@
+import { DeleteProductDialog } from '@/components/admin/products/delete-product-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
@@ -25,66 +26,31 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AdminLayout from '@/layouts/admin-layout';
+import { CategoryOption, Product } from '@/types/product';
+import { Link } from '@inertiajs/react';
 import { MoreHorizontalIcon, Pencil, Plus, Search, Trash } from 'lucide-react';
 import { useState } from 'react';
 
-type Product = {
-    id: number;
-    name: string;
-    sku: string;
-    category: string;
-    price: string;
-    availableStock: number;
-    isActive: boolean;
+type ProductWithCategory = Product & {
+    category: CategoryOption;
 };
 
-const products: Product[] = [
-    {
-        id: 1,
-        name: 'Whole Milk · 1 L',
-        sku: 'MILK-001',
-        category: 'Dairy and Eggs',
-        price: '2.80',
-        availableStock: 2,
-        isActive: true,
-    },
-    {
-        id: 2,
-        name: 'Penne · 500 g',
-        sku: 'PASTA-001',
-        category: 'Rice, Pasta and Grains',
-        price: '3.20',
-        availableStock: 18,
-        isActive: true,
-    },
-    {
-        id: 3,
-        name: 'Oat Biscuits · 250 g',
-        sku: 'BISC-001',
-        category: 'Snacks and Sweets',
-        price: '4.50',
-        availableStock: 4,
-        isActive: true,
-    },
-    {
-        id: 4,
-        name: 'Sparkling Water · 1 L',
-        sku: 'WATER-001',
-        category: 'Beverages',
-        price: '1.60',
-        availableStock: 0,
-        isActive: false,
-    },
-];
+type ProductsProps = {
+    products: ProductWithCategory[];
+};
 
-const categories = [
-    ...new Set(products.map((product) => product.category)),
-].sort();
-
-export default function Products() {
+export default function Products({ products }: ProductsProps) {
     const [search, setSearch] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('all');
     const [selectedStatus, setSelectedStatus] = useState('all');
+    const [selectedProduct, setSelectedProduct] = useState<{
+        id: number;
+        name: string;
+    } | null>(null);
+
+    const categories = [
+        ...new Set(products.map((product) => product.category.name)),
+    ].sort();
 
     const categoryOptions = [
         { label: 'All categories', value: 'all' },
@@ -108,11 +74,12 @@ export default function Products() {
             product.sku.toLowerCase().includes(query);
 
         const matchesCategory =
-            selectedCategory === 'all' || product.category === selectedCategory;
+            selectedCategory === 'all' ||
+            product.category.name === selectedCategory;
 
         const matchesStatus =
             selectedStatus === 'all' ||
-            product.isActive === (selectedStatus === 'active');
+            product.is_active === (selectedStatus === 'active');
 
         return matchesSearch && matchesCategory && matchesStatus;
     });
@@ -122,14 +89,13 @@ export default function Products() {
             title="Products"
             subtitle="Manage products in your catalog."
             actions={
-                <Button
-                    variant={'default'}
-                    type="button"
-                    className="bg-storefront-brand hover:cursor-pointer hover:bg-storefront-brand hover:opacity-90"
+                <Link
+                    href="/admin/products/create"
+                    className="inline-flex items-center gap-2 rounded-lg bg-storefront-brand px-4 py-2 text-sm font-medium text-storefront-canvas hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-storefront-brand"
                 >
                     <Plus className="size-4" aria-hidden="true" />
                     Add product
-                </Button>
+                </Link>
             }
         >
             <Card className="w-full">
@@ -241,14 +207,19 @@ export default function Products() {
                                     sku,
                                     category,
                                     price,
-                                    availableStock,
-                                    isActive,
+                                    available_stock,
+                                    is_active,
+                                    image_path,
                                 }) => (
                                     <TableRow key={id}>
                                         <TableCell>
                                             <div className="flex items-center gap-3">
                                                 <img
-                                                    src="/images/product-placeholder.png"
+                                                    src={
+                                                        image_path
+                                                            ? `/storage/${image_path}`
+                                                            : '/images/product-placeholder.png'
+                                                    }
                                                     alt=""
                                                     className="block h-auto w-10 rounded-sm"
                                                 />
@@ -262,13 +233,13 @@ export default function Products() {
                                                 </div>
                                             </div>
                                         </TableCell>
-                                        <TableCell>{category}</TableCell>
+                                        <TableCell>{category.name}</TableCell>
                                         <TableCell className="font-bold">
                                             {price} KM
                                         </TableCell>
-                                        <TableCell>{availableStock}</TableCell>
+                                        <TableCell>{available_stock}</TableCell>
                                         <TableCell>
-                                            {isActive ? 'Active' : 'Inactive'}
+                                            {is_active ? 'Active' : 'Inactive'}
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <DropdownMenu>
@@ -291,6 +262,11 @@ export default function Products() {
                                                         <DropdownMenuItem
                                                             variant="default"
                                                             className="hover:cursor-pointer"
+                                                            render={
+                                                                <Link
+                                                                    href={`/admin/products/${id}/edit`}
+                                                                />
+                                                            }
                                                         >
                                                             <Pencil />
                                                             Edit
@@ -298,6 +274,14 @@ export default function Products() {
                                                         <DropdownMenuItem
                                                             variant="destructive"
                                                             className="hover:cursor-pointer"
+                                                            onClick={() =>
+                                                                setSelectedProduct(
+                                                                    {
+                                                                        id,
+                                                                        name,
+                                                                    },
+                                                                )
+                                                            }
                                                         >
                                                             <Trash />
                                                             Delete
@@ -313,6 +297,13 @@ export default function Products() {
                     </Table>
                 </CardContent>
             </Card>
+
+            {selectedProduct && (
+                <DeleteProductDialog
+                    product={selectedProduct}
+                    onClose={() => setSelectedProduct(null)}
+                />
+            )}
         </AdminLayout>
     );
 }
