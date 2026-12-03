@@ -1,8 +1,20 @@
 import StorefrontHeader from '@/components/storefront/storefront-header';
 import HomeHero from '@/components/storefront/home/home-hero';
 import FeaturedCategories from '@/components/storefront/home/featured-categories';
+import type { CategoryOption, ProductWithCategory } from '@/types/product';
+import ProductList from '@/components/storefront/home/product-list';
+import type { Paginated } from '@/types/pagination';
 
-export default function Home() {
+type HomeProps = {
+    products: Paginated<ProductWithCategory>;
+    categories: CategoryOption[];
+    filters: {
+        search: string;
+        category: string | null;
+    };
+};
+
+export default function Home({ products, categories, filters }: HomeProps) {
     return (
         <>
             <StorefrontHeader />
@@ -10,14 +22,12 @@ export default function Home() {
             <main className="bg-storefront-canvas font-storefront-body text-storefront-ink">
                 <HomeHero />
                 <FeaturedCategories />
-
-                <div className="mx-auto mt-5 max-w-storefront px-storefront-gutter">
-                    <section id="products">
-                        <h2 className="font-storefront-heading text-storefront-section font-bold">
-                            Explore Products
-                        </h2>
-                    </section>
-                </div>
+                <ProductList
+                    key={JSON.stringify([filters.search, filters.category])}
+                    products={products}
+                    categories={categories}
+                    filters={filters}
+                />
             </main>
         </>
     );

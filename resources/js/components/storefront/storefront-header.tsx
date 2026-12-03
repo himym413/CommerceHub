@@ -12,7 +12,7 @@ export default function StorefrontHeader() {
 
     return (
         <nav className="relative mb-3 border-b border-storefront-border bg-storefront-surface font-storefront-body font-semibold">
-            <div className="mx-auto flex max-w-storefront items-center justify-between px-storefront-gutter py-2">
+            <div className="mx-auto flex h-14 max-w-storefront items-center justify-between px-storefront-gutter py-2">
                 <a href="/">
                     <img
                         className="block w-40"
