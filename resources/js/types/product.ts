@@ -14,3 +14,7 @@ export type CategoryOption = {
     id: number;
     name: string;
 };
+
+export type ProductWithCategory = Product & {
+    category: CategoryOption;
+};
