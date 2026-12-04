@@ -10,9 +10,13 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import Error from '@/components/ui/error';
-import { Field, FieldGroup } from '@/components/ui/field';
+import {
+    Field,
+    FieldDescription,
+    FieldGroup,
+    FieldLabel,
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/toast';
 import { useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
@@ -20,7 +24,10 @@ import { useState } from 'react';
 
 export function CreateCategoryDialog() {
     const [open, setOpen] = useState(false);
-    const form = useForm({ name: '' });
+    const form = useForm({
+        name: '',
+        image: null as File | null,
+    });
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -63,7 +70,9 @@ export function CreateCategoryDialog() {
                     </DialogHeader>
                     <FieldGroup>
                         <Field>
-                            <Label htmlFor="category_name">Name</Label>
+                            <FieldLabel htmlFor="category_name">
+                                Name
+                            </FieldLabel>
                             <Input
                                 id="category_name"
                                 name="name"
@@ -76,6 +85,31 @@ export function CreateCategoryDialog() {
                             />
                             {form.errors.name && (
                                 <Error message={form.errors.name} />
+                            )}
+                        </Field>
+
+                        <Field className="w-full">
+                            <FieldLabel htmlFor="create-category-image">
+                                Picture
+                            </FieldLabel>
+                            <Input
+                                id="create-category-image"
+                                name="image"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                onChange={(event) =>
+                                    form.setData(
+                                        'image',
+                                        event.target.files?.[0] ?? null,
+                                    )
+                                }
+                            />
+                            <FieldDescription>
+                                Optional. JPG, PNG, or WebP, up to 2MB.
+                            </FieldDescription>
+
+                            {form.errors.image && (
+                                <Error message={form.errors.image} />
                             )}
                         </Field>
                     </FieldGroup>

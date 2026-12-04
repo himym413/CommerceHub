@@ -19,12 +19,18 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AdminLayout from '@/layouts/admin-layout';
-import { MoreHorizontalIcon, Pencil, Trash } from 'lucide-react';
+import {
+    MoreHorizontalIcon,
+    Pencil,
+    ShoppingBasket,
+    Trash,
+} from 'lucide-react';
 import { useState } from 'react';
 
 type Category = {
     id: number;
     name: string;
+    image_path: string | null;
     products_count: number;
 };
 
@@ -77,7 +83,29 @@ export default function Categories({ categories }: CategoriesProps) {
                             )}
                             {categories.map((category) => (
                                 <TableRow key={category.id}>
-                                    <TableCell>{category.name}</TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center gap-3">
+                                            <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-storefront-brand/5">
+                                                {category.image_path ? (
+                                                    <img
+                                                        src={`/storage/${category.image_path}`}
+                                                        alt=""
+                                                        loading="lazy"
+                                                        className="h-full w-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <ShoppingBasket
+                                                        aria-hidden="true"
+                                                        className="size-5 text-storefront-muted"
+                                                    />
+                                                )}
+                                            </span>
+
+                                            <span className="font-medium">
+                                                {category.name}
+                                            </span>
+                                        </div>
+                                    </TableCell>
                                     <TableCell>
                                         {category.products_count}
                                     </TableCell>
