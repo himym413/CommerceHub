@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\UpdateProductRequest;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -15,14 +16,45 @@ use Throwable;
 
 class ProductController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $products = Product::with('category:id,name')
+        $validated = $request->validate([
+            'search' => 'nullable|string|max:100',
+            'category' => 'nullable|integer|exists:categories,id',
+            'status' => 'nullable|boolean',
+        ]);
+
+        $searchQuery = trim($validated['search'] ?? '');
+        $categoryQuery = $validated['category'] ?? null;
+        $statusQuery = $validated['status'] ?? null;
+
+        $products = Product::when($searchQuery !== '', fn ($query) => $query
+            ->where(fn ($search) => $search
+                ->where('name', 'like', "%{$searchQuery}%")
+                ->orWhere('sku', 'like', "%{$searchQuery}%")
+            )
+        )
+            ->when($categoryQuery !== null, fn ($query) => $query
+            ->where('category_id', $categoryQuery)
+            )->when($statusQuery !== null, fn ($query) => $query
+            ->where('is_active', $statusQuery)
+            )
+            ->with('category:id,name')
             ->orderBy('name')
-            ->get();
+            ->orderBy('id')
+            ->paginate(12)
+            ->withQueryString();
+
+        $categories = Category::select('id', 'name')->orderBy('name')->get();
 
         return Inertia::render('admin/products/index', [
             'products' => $products,
+            'categories' => $categories,
+            'filters' => [
+                'search' => $searchQuery,
+                'category' => $categoryQuery !== null ? (string) $categoryQuery : null,
+                'status' => $statusQuery !== null ? (bool) $statusQuery : null,
+            ],
         ]);
     }
 

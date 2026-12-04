@@ -42,6 +42,9 @@ export default function ProductList({
         category: filters.category ?? 'all',
     });
 
+    const hasAppliedFilters =
+        filters.search !== '' || filters.category !== null;
+
     const categoryOptions = [
         { label: 'All categories', value: 'all' },
         ...categories.map((category) => ({
@@ -153,9 +156,28 @@ export default function ProductList({
                 </form>
 
                 {products.data.length === 0 && (
-                    <p className="mt-3 text-storefront-muted">
-                        No products found.
-                    </p>
+                    <div className="py-12 text-center text-storefront-muted">
+                        {hasAppliedFilters ? (
+                            <>
+                                <p className="font-medium text-storefront-ink">
+                                    No matching products
+                                </p>
+                                <p className="mt-1 text-sm">
+                                    Try a different search or clear your
+                                    filters.
+                                </p>
+                            </>
+                        ) : (
+                            <>
+                                <p className="font-medium text-storefront-ink">
+                                    No products available
+                                </p>
+                                <p className="mt-1 text-sm">
+                                    Please check back soon.
+                                </p>
+                            </>
+                        )}
+                    </div>
                 )}
 
                 <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
