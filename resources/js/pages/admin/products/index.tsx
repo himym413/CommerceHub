@@ -8,7 +8,15 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import Error from '@/components/ui/error';
 import { Input } from '@/components/ui/input';
+import {
+    Pagination,
+    PaginationContent,
+    PaginationItem,
+    PaginationNext,
+    PaginationPrevious,
+} from '@/components/ui/pagination';
 import {
     Select,
     SelectContent,
@@ -26,63 +34,71 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AdminLayout from '@/layouts/admin-layout';
-import { CategoryOption, Product } from '@/types/product';
-import { Link } from '@inertiajs/react';
+import type { Paginated } from '@/types/pagination';
+import type { CategoryOption, ProductWithCategory } from '@/types/product';
+import { Link, useForm } from '@inertiajs/react';
 import { MoreHorizontalIcon, Pencil, Plus, Search, Trash } from 'lucide-react';
-import { useState } from 'react';
-
-type ProductWithCategory = Product & {
-    category: CategoryOption;
-};
+import { type SyntheticEvent, useState } from 'react';
 
 type ProductsProps = {
-    products: ProductWithCategory[];
+    products: Paginated<ProductWithCategory>;
+    categories: CategoryOption[];
+    filters: {
+        search: string;
+        category: string | null;
+        status: boolean | null;
+    };
 };
 
-export default function Products({ products }: ProductsProps) {
-    const [search, setSearch] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('all');
-    const [selectedStatus, setSelectedStatus] = useState('all');
+export default function Products({
+    products,
+    categories,
+    filters,
+}: ProductsProps) {
+    const form = useForm({
+        search: filters.search,
+        category: filters.category ?? 'all',
+        status: filters.status === null ? 'all' : filters.status ? '1' : '0',
+    });
+
+    const hasAppliedFilters =
+        filters.search !== '' ||
+        filters.category !== null ||
+        filters.status !== null;
+
     const [selectedProduct, setSelectedProduct] = useState<{
         id: number;
         name: string;
     } | null>(null);
 
-    const categories = [
-        ...new Set(products.map((product) => product.category.name)),
-    ].sort();
-
     const categoryOptions = [
         { label: 'All categories', value: 'all' },
         ...categories.map((category) => ({
-            label: category,
-            value: category,
+            label: category.name,
+            value: String(category.id),
         })),
     ];
 
     const statusOptions = [
         { label: 'All statuses', value: 'all' },
-        { label: 'Only active', value: 'active' },
-        { label: 'Only inactive', value: 'inactive' },
+        { label: 'Only active', value: '1' },
+        { label: 'Only inactive', value: '0' },
     ];
 
-    const query = search.trim().toLowerCase();
+    function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
+        event.preventDefault();
 
-    const filteredProducts = products.filter((product) => {
-        const matchesSearch =
-            product.name.toLowerCase().includes(query) ||
-            product.sku.toLowerCase().includes(query);
+        form.transform((data) => ({
+            search: data.search.trim() || undefined,
+            category: data.category === 'all' ? undefined : data.category,
+            status: data.status === 'all' ? undefined : data.status,
+        }));
 
-        const matchesCategory =
-            selectedCategory === 'all' ||
-            product.category.name === selectedCategory;
-
-        const matchesStatus =
-            selectedStatus === 'all' ||
-            product.is_active === (selectedStatus === 'active');
-
-        return matchesSearch && matchesCategory && matchesStatus;
-    });
+        form.get('/admin/products', {
+            preserveState: true,
+            preserveScroll: true,
+        });
+    }
 
     return (
         <AdminLayout
@@ -99,72 +115,117 @@ export default function Products({ products }: ProductsProps) {
             }
         >
             <Card className="w-full">
-                <CardHeader className="grid w-full gap-3 lg:grid-cols-[minmax(0,1fr)_12rem_12rem]">
-                    <div className="relative">
-                        <Search
-                            aria-hidden="true"
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                        />
-                        <Input
-                            type="search"
-                            aria-label="Search products by name or SKU"
-                            placeholder="Search products…"
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            className="pl-9"
-                        />
-                    </div>
+                <form
+                    method="get"
+                    action="/admin/products"
+                    onSubmit={handleSubmit}
+                >
+                    <CardHeader className="grid w-full gap-3 lg:grid-cols-[minmax(0,1fr)_12rem_12rem_auto_auto]">
+                        <div className="relative">
+                            <Search
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                            />
+                            <Input
+                                type="search"
+                                aria-label="Search products by name or SKU"
+                                placeholder="Search products…"
+                                maxLength={100}
+                                value={form.data.search}
+                                onChange={(event) =>
+                                    form.setData('search', event.target.value)
+                                }
+                                className="pl-9"
+                            />
+                        </div>
 
-                    <Select
-                        items={categoryOptions}
-                        value={selectedCategory}
-                        onValueChange={(value) =>
-                            setSelectedCategory(value ?? 'all')
-                        }
-                    >
-                        <SelectTrigger
-                            className="w-full"
-                            aria-label="Filter by category"
+                        <Select
+                            items={categoryOptions}
+                            value={form.data.category}
+                            onValueChange={(value) =>
+                                form.setData('category', value ?? 'all')
+                            }
                         >
-                            <SelectValue />
-                        </SelectTrigger>
+                            <SelectTrigger
+                                className="w-full"
+                                aria-label="Filter by category"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
 
-                        <SelectContent alignItemWithTrigger={false}>
-                            <SelectGroup>
-                                {categoryOptions.map(({ label, value }) => (
-                                    <SelectItem key={value} value={value}>
-                                        {label}
-                                    </SelectItem>
-                                ))}
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
+                            <SelectContent alignItemWithTrigger={false}>
+                                <SelectGroup>
+                                    {categoryOptions.map(({ label, value }) => (
+                                        <SelectItem key={value} value={value}>
+                                            {label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
 
-                    <Select
-                        items={statusOptions}
-                        value={selectedStatus}
-                        onValueChange={(value) =>
-                            setSelectedStatus(value ?? 'all')
-                        }
-                    >
-                        <SelectTrigger
-                            className="w-full"
-                            aria-label="Filter by status"
+                        <Select
+                            items={statusOptions}
+                            value={form.data.status}
+                            onValueChange={(value) =>
+                                form.setData('status', value ?? 'all')
+                            }
                         >
-                            <SelectValue />
-                        </SelectTrigger>
+                            <SelectTrigger
+                                className="w-full"
+                                aria-label="Filter by status"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
 
-                        <SelectContent alignItemWithTrigger={false}>
-                            <SelectGroup>
-                                {statusOptions.map(({ label, value }) => (
-                                    <SelectItem key={value} value={value}>
-                                        {label}
-                                    </SelectItem>
-                                ))}
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-                </CardHeader>
+                            <SelectContent alignItemWithTrigger={false}>
+                                <SelectGroup>
+                                    {statusOptions.map(({ label, value }) => (
+                                        <SelectItem key={label} value={value}>
+                                            {label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+
+                        <Button
+                            type="submit"
+                            variant={'default'}
+                            disabled={form.processing}
+                            className="w-full cursor-pointer bg-storefront-brand hover:bg-storefront-brand hover:opacity-90"
+                        >
+                            Search
+                        </Button>
+
+                        <Button
+                            type="button"
+                            variant={'outline'}
+                            disabled={form.processing}
+                            className="w-full cursor-pointer"
+                            onClick={() => {
+                                form.transform(() => ({}));
+
+                                form.get('/admin/products', {
+                                    preserveState: false,
+                                    preserveScroll: true,
+                                });
+                            }}
+                        >
+                            Clear filters
+                        </Button>
+                    </CardHeader>
+                    {form.errors.search && (
+                        <Error message={form.errors.search} />
+                    )}
+                    {form.errors.category && (
+                        <Error message={form.errors.category} />
+                    )}
+                    {form.errors.status && (
+                        <Error message={form.errors.status} />
+                    )}
+                </form>
+
                 <CardContent className="m-0 p-0">
                     <Table>
                         <TableHeader>
@@ -190,17 +251,38 @@ export default function Products({ products }: ProductsProps) {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredProducts.length === 0 && (
+                            {products.data.length === 0 && (
                                 <TableRow>
                                     <TableCell
                                         colSpan={6}
-                                        className="py-8 text-center text-muted-foreground"
+                                        className="py-10 text-center text-muted-foreground"
                                     >
-                                        No products match your filters.
+                                        {hasAppliedFilters ? (
+                                            <>
+                                                <p className="font-medium">
+                                                    No matching products
+                                                </p>
+                                                <p className="mt-1 text-sm">
+                                                    Try a different search or
+                                                    clear your filters.
+                                                </p>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <p className="font-medium">
+                                                    No products yet
+                                                </p>
+                                                <p className="mt-1 text-sm">
+                                                    Add your first product to
+                                                    get started.
+                                                </p>
+                                            </>
+                                        )}
                                     </TableCell>
                                 </TableRow>
                             )}
-                            {filteredProducts.map(
+
+                            {products.data.map(
                                 ({
                                     id,
                                     name,
@@ -296,6 +378,44 @@ export default function Products({ products }: ProductsProps) {
                         </TableBody>
                     </Table>
                 </CardContent>
+
+                <div className="mt-6 flex flex-col items-center justify-between gap-4 border-t border-storefront-border p-4 pb-0 sm:flex-row">
+                    <p className="text-sm text-storefront-muted">
+                        Showing {products.from ?? 0}–{products.to ?? 0} of{' '}
+                        {products.total} products
+                    </p>
+
+                    {products.last_page > 1 && (
+                        <Pagination className="mx-0 w-auto">
+                            <PaginationContent>
+                                {products.prev_page_url && (
+                                    <PaginationItem>
+                                        <PaginationPrevious
+                                            href={products.prev_page_url}
+                                            preserveScroll
+                                        />
+                                    </PaginationItem>
+                                )}
+
+                                <PaginationItem>
+                                    <span className="px-3 text-sm">
+                                        Page {products.current_page} of{' '}
+                                        {products.last_page}
+                                    </span>
+                                </PaginationItem>
+
+                                {products.next_page_url && (
+                                    <PaginationItem>
+                                        <PaginationNext
+                                            href={products.next_page_url}
+                                            preserveScroll
+                                        />
+                                    </PaginationItem>
+                                )}
+                            </PaginationContent>
+                        </Pagination>
+                    )}
+                </div>
             </Card>
 
             {selectedProduct && (
