@@ -34,7 +34,12 @@ class HomeController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        $categories = Category::select('id', 'name')->orderBy('name')->get();
+        $categories = Category::select('id', 'name', 'image_path')
+            ->withCount([
+                'products' => fn ($query) => $query->where('is_active', true),
+            ])
+            ->orderBy('name')
+            ->get();
 
         return Inertia::render('home', [
             'products' => $products,

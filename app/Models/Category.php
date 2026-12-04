@@ -12,10 +12,11 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property string $name
+ * @property string|null $image_path
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name'])]
+#[Fillable(['name', 'image_path'])]
 class Category extends Model
 {
     /** @use HasFactory<CategoryFactory> */

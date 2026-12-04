@@ -18,3 +18,8 @@ export type CategoryOption = {
 export type ProductWithCategory = Product & {
     category: CategoryOption;
 };
+
+export type Category = CategoryOption & {
+    image_path: string | null;
+    products_count: number;
+};

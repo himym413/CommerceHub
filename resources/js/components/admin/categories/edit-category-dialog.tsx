@@ -9,9 +9,13 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import Error from '@/components/ui/error';
-import { Field, FieldGroup } from '@/components/ui/field';
+import {
+    Field,
+    FieldDescription,
+    FieldGroup,
+    FieldLabel,
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/toast';
 import { useForm } from '@inertiajs/react';
 
@@ -19,6 +23,7 @@ type EditCategoryDialogProps = {
     category: {
         id: number;
         name: string;
+        image_path: string | null;
     };
     onClose: () => void;
 };
@@ -27,7 +32,11 @@ export function EditCategoryDialog({
     category,
     onClose,
 }: EditCategoryDialogProps) {
-    const form = useForm({ name: category.name });
+    const form = useForm({
+        _method: 'patch',
+        name: category.name,
+        image: null as File | null,
+    });
 
     return (
         <Dialog
@@ -40,9 +49,10 @@ export function EditCategoryDialog({
         >
             <DialogContent className="sm:max-w-sm">
                 <form
+                    className="space-y-4"
                     onSubmit={(event) => {
                         event.preventDefault();
-                        form.patch(`/admin/categories/${category.id}`, {
+                        form.post(`/admin/categories/${category.id}`, {
                             onSuccess: () => {
                                 onClose();
 
@@ -57,12 +67,14 @@ export function EditCategoryDialog({
                     <DialogHeader>
                         <DialogTitle>Edit category</DialogTitle>
                         <DialogDescription>
-                            Change category name
+                            Update the category name and picture.
                         </DialogDescription>
                     </DialogHeader>
                     <FieldGroup>
                         <Field>
-                            <Label htmlFor="category_name">Name</Label>
+                            <FieldLabel htmlFor="category_name">
+                                Name
+                            </FieldLabel>
                             <Input
                                 id="category_name"
                                 name="name"
@@ -75,6 +87,49 @@ export function EditCategoryDialog({
                             />
                             {form.errors.name && (
                                 <Error message={form.errors.name} />
+                            )}
+                        </Field>
+
+                        <Field className="w-full">
+                            <FieldLabel htmlFor="edit-category-image">
+                                Picture
+                            </FieldLabel>
+                            <div className="flex items-center gap-3">
+                                {category.image_path && (
+                                    <img
+                                        src={`/storage/${category.image_path}`}
+                                        alt=""
+                                        className="block w-10 rounded-sm"
+                                    />
+                                )}
+                                <Input
+                                    id="edit-category-image"
+                                    name="image"
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'image',
+                                            event.target.files?.[0] ?? null,
+                                        )
+                                    }
+                                />
+                            </div>
+                            {!category.image_path && (
+                                <p>This category has no image.</p>
+                            )}
+                            <FieldDescription>
+                                Optional.{' '}
+                                {category.image_path && (
+                                    <span className="font-bold">
+                                        Leave empty to keep the current image.
+                                    </span>
+                                )}{' '}
+                                JPG, PNG, or WebP, up to 2MB.
+                            </FieldDescription>
+
+                            {form.errors.image && (
+                                <Error message={form.errors.image} />
                             )}
                         </Field>
                     </FieldGroup>
