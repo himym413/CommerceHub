@@ -28,16 +28,24 @@ class ProductController extends Controller
         $categoryQuery = $validated['category'] ?? null;
         $statusQuery = $validated['status'] ?? null;
 
-        $products = Product::when($searchQuery !== '', fn ($query) => $query
-            ->where(fn ($search) => $search
-                ->where('name', 'like', "%{$searchQuery}%")
-                ->orWhere('sku', 'like', "%{$searchQuery}%")
-            )
+        $products = Product::when(
+            $searchQuery !== '',
+            fn ($query) => $query
+                ->where(
+                    fn ($search) => $search
+                        ->where('name', 'like', "%{$searchQuery}%")
+                        ->orWhere('sku', 'like', "%{$searchQuery}%")
+                )
         )
-            ->when($categoryQuery !== null, fn ($query) => $query
-            ->where('category_id', $categoryQuery)
-            )->when($statusQuery !== null, fn ($query) => $query
-            ->where('is_active', $statusQuery)
+            ->when(
+                $categoryQuery !== null,
+                fn ($query) => $query
+                    ->where('category_id', $categoryQuery)
+            )
+            ->when(
+                $statusQuery !== null,
+                fn ($query) => $query
+                    ->where('is_active', $statusQuery)
             )
             ->with('category:id,name')
             ->orderBy('name')
