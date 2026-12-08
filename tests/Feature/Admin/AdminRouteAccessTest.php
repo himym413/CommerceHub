@@ -9,7 +9,9 @@ test('denies guests access to the admin dashboard', function () {
 });
 
 test('denies customers access to the admin dashboard', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create([
+        'is_active' => true,
+    ]);
 
     $this->actingAs($user, 'web')
         ->get(route('admin.dashboard'))
