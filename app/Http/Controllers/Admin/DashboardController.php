@@ -31,7 +31,7 @@ class DashboardController extends Controller
             $summary['low_stock_products'] = Product::where('is_active', true)
                 ->where('available_stock', '<=', $lowStockThreshold)
                 ->count();
-            
+
             $lowStockProducts = Product::select('id', 'name', 'available_stock')
                 ->where('is_active', true)
                 ->where('available_stock', '<=', $lowStockThreshold)

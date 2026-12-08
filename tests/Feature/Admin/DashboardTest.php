@@ -54,7 +54,7 @@ test('staff with permissions receive correct summary counts and low stock produc
             ->where('summary.categories', 3)
             ->has('lowStockProducts', 2)
             ->where('lowStockThreshold', 5)
-            );
+        );
 });
 
 test('low stock includes zero and threshold stock but excludes higher stock and inactive products', function () {
@@ -117,7 +117,7 @@ test('dashboard returns the five lowest-stock products and counts all matches', 
         'available_stock' => 5,
         'is_active' => true,
     ]);
-    
+
     $product2 = Product::factory()->create([
         'available_stock' => 3,
         'is_active' => true,
