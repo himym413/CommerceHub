@@ -12,7 +12,10 @@ type DashboardSummaryProps = {
     lowStockThreshold: number;
 };
 
-export default function DashboardSummary({ summary, lowStockThreshold }: DashboardSummaryProps) {
+export default function DashboardSummary({
+    summary,
+    lowStockThreshold,
+}: DashboardSummaryProps) {
     const cards = [
         {
             label: 'Pending orders',

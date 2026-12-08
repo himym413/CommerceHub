@@ -8,7 +8,7 @@ type LowStockProps = {
 
 export default function LowStock({ products }: LowStockProps) {
     return (
-        <section className="w-full min-w-0 lg:flex-2 rounded-storefront-card border-storefront-border bg-storefront-surface shadow-none">
+        <section className="w-full min-w-0 rounded-storefront-card border-storefront-border bg-storefront-surface shadow-none lg:flex-2">
             <Card>
                 <CardHeader className="flex flex-wrap items-center justify-between gap-3">
                     <CardTitle className="text-lg font-bold">
@@ -25,7 +25,7 @@ export default function LowStock({ products }: LowStockProps) {
 
                 <CardContent>
                     {products.length === 0 ? (
-                        <p className="py-6 text-sm text-center text-storefront-brand font-medium">
+                        <p className="py-6 text-center text-sm font-medium text-storefront-brand">
                             No active products need restocking.
                         </p>
                     ) : (
@@ -40,9 +40,11 @@ export default function LowStock({ products }: LowStockProps) {
                                             {name}
                                         </span>
 
-                                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${available_stock === 0
-                                            ? 'bg-red-100 text-red-900'
-                                            : 'bg-amber-100 text-amber-900'
+                                        <span
+                                            className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
+                                                available_stock === 0
+                                                    ? 'bg-red-100 text-red-900'
+                                                    : 'bg-amber-100 text-amber-900'
                                             }`}
                                         >
                                             {available_stock === 0
