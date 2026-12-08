@@ -317,3 +317,150 @@ test('pagination links preserve search and category filters', function () {
             })
         );
 });
+
+test('default sort is alphabetical order', function () {
+    $product1 = Product::factory()->create([
+        'name' => 'A starting name',
+        'is_active' => true,
+    ]);
+
+    $product2 = Product::factory()->create([
+        'name' => 'C starting name',
+        'is_active' => true,
+    ]);
+
+    $product3 = Product::factory()->create([
+        'name' => 'B starting name',
+        'is_active' => true,
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('home')
+            ->has('products.data', 3)
+            ->where('products.data.0.id', $product1->id)
+            ->where('products.data.1.id', $product3->id)
+            ->where('products.data.2.id', $product2->id)
+            ->where('filters.sort', 'name_asc')
+        );
+});
+
+test('price ascending and descending sort options correctly display products', function () {
+    $product1 = Product::factory()->create([
+        'price' => 5.00,
+        'is_active' => true,
+    ]);
+
+    $product2 = Product::factory()->create([
+        'price' => 2.00,
+        'is_active' => true,
+    ]);
+
+    $product3 = Product::factory()->create([
+        'price' => 10.00,
+        'is_active' => true,
+    ]);
+
+    $this->get(route('home', ['sort' => 'price_asc']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('home')
+            ->has('products.data', 3)
+            ->where('products.data.0.id', $product2->id)
+            ->where('products.data.1.id', $product1->id)
+            ->where('products.data.2.id', $product3->id)
+            ->where('filters.sort', 'price_asc')
+        );
+
+    $this->get(route('home', ['sort' => 'price_desc']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('home')
+            ->has('products.data', 3)
+            ->where('products.data.0.id', $product3->id)
+            ->where('products.data.1.id', $product1->id)
+            ->where('products.data.2.id', $product2->id)
+            ->where('filters.sort', 'price_desc')
+        );
+});
+
+test('products with same price are ordered by id', function () {
+    $product1 = Product::factory()->create([
+        'name' => 'C starting name',
+        'price' => 2.00,
+        'is_active' => true,
+    ]);
+
+    $product2 = Product::factory()->create([
+        'name' => 'B starting name',
+        'price' => 5.00,
+        'is_active' => true,
+    ]);
+
+    $product3 = Product::factory()->create([
+        'name' => 'A starting name',
+        'price' => 2.00,
+        'is_active' => true,
+    ]);
+
+    $this->get(route('home', ['sort' => 'price_asc']))
+        ->assertOk()
+        ->assertInertia(
+            fn (Assert $page) => $page
+                ->component('home')
+                ->has('products.data', 3)
+                ->where('products.data.0.id', $product1->id)
+                ->where('products.data.1.id', $product3->id)
+                ->where('products.data.2.id', $product2->id)
+                ->where('filters.sort', 'price_asc')
+        );
+
+    $this->get(route('home', ['sort' => 'price_desc']))
+        ->assertOk()
+        ->assertInertia(
+            fn (Assert $page) => $page
+                ->component('home')
+                ->has('products.data', 3)
+                ->where('products.data.0.id', $product2->id)
+                ->where('products.data.1.id', $product1->id)
+                ->where('products.data.2.id', $product3->id)
+                ->where('filters.sort', 'price_desc')
+        );
+});
+
+test('invalid sort values produce sort validation errors', function () {
+    $this->get(route('home', [
+        'sort' => 'invalid',
+    ]))->assertSessionHasErrors('sort');
+});
+
+test('pagination links preserve the sort value', function () {
+    Product::factory(13)->create([
+        'is_active' => true,
+    ]);
+
+    $this->get(route('home', [
+        'sort' => 'price_desc',
+    ]))
+        ->assertOk()
+        ->assertInertia(
+            fn (Assert $page) => $page
+                ->component('home')
+                ->has('products.data', 12)
+                ->where('products.total', 13)
+                ->where('products.next_page_url', function ($url) {
+                    if (! is_string($url)) {
+                        return false;
+                    }
+
+                    parse_str(
+                        parse_url($url, PHP_URL_QUERY) ?? '',
+                        $parameters,
+                    );
+
+                    return ($parameters['sort'] ?? null) === 'price_desc'
+                        && ($parameters['page'] ?? null) === '2';
+                })
+        );
+});
