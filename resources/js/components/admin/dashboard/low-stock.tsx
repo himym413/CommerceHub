@@ -1,45 +1,59 @@
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import type { LowStockProduct } from '@/types/dashboard';
+import { Link } from '@inertiajs/react';
 
-export default function LowStock() {
-    const lowStockProducts = [
-        { id: 1, name: 'Whole Milk · 1 L', availableStock: 2 },
-        { id: 2, name: 'Penne · 500 g', availableStock: 3 },
-        { id: 3, name: 'Oat Biscuits · 250 g', availableStock: 4 },
-    ];
+type LowStockProps = {
+    products: LowStockProduct[];
+};
 
+export default function LowStock({ products }: LowStockProps) {
     return (
-        <section className="w-full min-w-0 lg:flex-2">
-            <Card className="rounded-lg">
-                <CardHeader className="flex items-center justify-between">
+        <section className="w-full min-w-0 lg:flex-2 rounded-storefront-card border-storefront-border bg-storefront-surface shadow-none">
+            <Card>
+                <CardHeader className="flex flex-wrap items-center justify-between gap-3">
                     <CardTitle className="text-lg font-bold">
-                        Low Stock
+                        Low stock
                     </CardTitle>
-                    <Button
-                        variant={'link'}
-                        className="cursor-pointer rounded-lg px-4 text-storefront-brand underline hover:scale-103"
+
+                    <Link
+                        href="/admin/products"
+                        className="rounded-sm text-sm text-storefront-brand underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-storefront-brand"
                     >
                         View products
-                    </Button>
+                    </Link>
                 </CardHeader>
+
                 <CardContent>
-                    <ul className="divide-y divide-storefront-border">
-                        {lowStockProducts.map(
-                            ({ id, name, availableStock }) => (
-                                <li
-                                    key={id}
-                                    className="flex items-center justify-between gap-3 py-3"
-                                >
-                                    <span className="min-w-0 text-sm font-medium">
-                                        {name}
-                                    </span>
-                                    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 tabular-nums">
-                                        {availableStock} left
-                                    </span>
+                    {products.length === 0 ? (
+                        <p className="py-6 text-sm text-center text-storefront-brand font-medium">
+                            No active products need restocking.
+                        </p>
+                    ) : (
+                        <ul className="divide-y divide-storefront-border">
+                            {products.map(({ id, name, available_stock }) => (
+                                <li key={id}>
+                                    <Link
+                                        href={`/admin/products/${id}/edit`}
+                                        className="group flex items-center justify-between gap-3 rounded-sm py-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-storefront-brand"
+                                    >
+                                        <span className="min-w-0 text-sm font-medium wrap-break-word group-hover:underline group-hover:underline-offset-4">
+                                            {name}
+                                        </span>
+
+                                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${available_stock === 0
+                                            ? 'bg-red-100 text-red-900'
+                                            : 'bg-amber-100 text-amber-900'
+                                            }`}
+                                        >
+                                            {available_stock === 0
+                                                ? 'Out of stock'
+                                                : `${available_stock} left`}
+                                        </span>
+                                    </Link>
                                 </li>
-                            ),
-                        )}
-                    </ul>
+                            ))}
+                        </ul>
+                    )}
                 </CardContent>
             </Card>
         </section>

@@ -33,8 +33,8 @@ export default function RecentOrders() {
     ];
 
     return (
-        <section className="w-full min-w-0 lg:flex-3">
-            <Card className="rounded-lg">
+        <section className="w-full min-w-0 lg:flex-3 rounded-storefront-card border-storefront-border bg-storefront-surface shadow-none">
+            <Card>
                 <CardHeader className="flex items-center justify-between">
                     <CardTitle className="text-lg font-bold">
                         Recent Orders
