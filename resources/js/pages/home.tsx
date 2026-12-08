@@ -11,6 +11,7 @@ type HomeProps = {
     filters: {
         search: string;
         category: string | null;
+        sort: string;
     };
 };
 

@@ -33,7 +33,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                         <span className="text-xs font-medium text-storefront-muted">
                             {product.category.name}
                         </span>
-                        <CardTitle className="font-bold">
+                        <CardTitle className="line-clamp-1 font-bold">
                             {product.name}
                         </CardTitle>
                         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">

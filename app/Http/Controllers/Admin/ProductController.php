@@ -136,7 +136,12 @@ class ProductController extends Controller
             throw $exception;
         }
 
-        if ($newImagePath !== null && $oldImagePath !== null) {
+        if (
+            $newImagePath !== null
+            && is_string($oldImagePath)
+            && trim($oldImagePath) !== ''
+            && $oldImagePath !== $newImagePath
+        ) {
             Storage::disk('public')->delete($oldImagePath);
         }
 
