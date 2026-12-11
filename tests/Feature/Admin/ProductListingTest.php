@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AccessLevel;
 use App\Models\Category;
 use App\Models\Permission;
 use App\Models\Product;
@@ -9,6 +10,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 beforeEach(function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([

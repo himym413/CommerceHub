@@ -24,7 +24,7 @@ class DashboardController extends Controller
 
         $lowStockProducts = [];
 
-        if ($request->user()->can('manage-products')) {
+        if ($request->user()->can('view-products')) {
             $summary['total_products'] = Product::count();
             $summary['active_products'] = Product::where('is_active', true)
                 ->count();
@@ -42,7 +42,7 @@ class DashboardController extends Controller
                 ->get();
         }
 
-        if ($request->user()->can('manage-categories')) {
+        if ($request->user()->can('view-categories')) {
             $summary['categories'] = Category::count();
         }
 

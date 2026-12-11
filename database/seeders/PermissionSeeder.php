@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\AccessLevel;
 use App\Models\Permission;
 use Illuminate\Database\Seeder;
 
@@ -24,12 +25,17 @@ class PermissionSeeder extends Seeder
         ];
 
         foreach ($permissions as $name => $label) {
-            Permission::firstOrCreate([
-                'name' => $name,
-            ],
-                [
-                    'label' => $label,
-                ]);
+            foreach (AccessLevel::cases() as $accessLevel) {
+                Permission::firstOrCreate(
+                    [
+                        'name' => $name,
+                        'access_level' => $accessLevel->value,
+                    ],
+                    [
+                        'label' => $label,
+                    ],
+                );
+            }
         }
     }
 }

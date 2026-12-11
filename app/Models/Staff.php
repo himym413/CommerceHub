@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AccessLevel;
 use Database\Factories\StaffFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -36,6 +37,20 @@ class Staff extends Authenticatable
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
+    }
+
+    public function hasPermissionLevel(string $name, AccessLevel $requiredLevel): bool
+    {
+        if (! $this->is_active || $requiredLevel === AccessLevel::NONE) {
+            return false;
+        }
+
+        return $this->role()
+            ->whereHas('permissions', function ($query) use ($name, $requiredLevel) {
+                $query->where('permissions.name', $name)
+                    ->where('permissions.access_level', '>=', $requiredLevel->value);
+            })
+            ->exists();
     }
 
     protected function casts(): array

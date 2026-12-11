@@ -36,7 +36,7 @@ import {
 import AdminLayout from '@/layouts/admin-layout';
 import type { Paginated } from '@/types/pagination';
 import type { CategoryOption, ProductWithCategory } from '@/types/product';
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { MoreHorizontalIcon, Pencil, Plus, Search, Trash } from 'lucide-react';
 import { type SyntheticEvent, useState } from 'react';
 
@@ -55,6 +55,9 @@ export default function Products({
     categories,
     filters,
 }: ProductsProps) {
+    const { auth } = usePage().props;
+    const canManageProducts = auth.can.manageProducts;
+
     const form = useForm({
         search: filters.search,
         category: filters.category ?? 'all',
@@ -103,15 +106,21 @@ export default function Products({
     return (
         <AdminLayout
             title="Products"
-            subtitle="Manage products in your catalog."
+            subtitle={
+                canManageProducts
+                    ? 'Manage products in your catalog.'
+                    : 'View products in your catalog.'
+            }
             actions={
-                <Link
-                    href="/admin/products/create"
-                    className="inline-flex items-center gap-2 rounded-lg bg-storefront-brand px-4 py-2 text-sm font-medium text-storefront-canvas hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-storefront-brand"
-                >
-                    <Plus className="size-4" aria-hidden="true" />
-                    Add product
-                </Link>
+                canManageProducts && (
+                    <Link
+                        href="/admin/products/create"
+                        className="inline-flex items-center gap-2 rounded-lg bg-storefront-brand px-4 py-2 text-sm font-medium text-storefront-canvas hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-storefront-brand"
+                    >
+                        <Plus className="size-4" aria-hidden="true" />
+                        Add product
+                    </Link>
+                )
             }
         >
             <Card className="w-full">
@@ -181,7 +190,7 @@ export default function Products({
                             <SelectContent alignItemWithTrigger={false}>
                                 <SelectGroup>
                                     {statusOptions.map(({ label, value }) => (
-                                        <SelectItem key={label} value={value}>
+                                        <SelectItem key={value} value={value}>
                                             {label}
                                         </SelectItem>
                                     ))}
@@ -191,7 +200,7 @@ export default function Products({
 
                         <Button
                             type="submit"
-                            variant={'default'}
+                            variant="default"
                             disabled={form.processing}
                             className="w-full cursor-pointer bg-storefront-brand hover:bg-storefront-brand hover:opacity-90"
                         >
@@ -200,7 +209,7 @@ export default function Products({
 
                         <Button
                             type="button"
-                            variant={'outline'}
+                            variant="outline"
                             disabled={form.processing}
                             className="w-full cursor-pointer"
                             onClick={() => {
@@ -215,6 +224,7 @@ export default function Products({
                             Clear filters
                         </Button>
                     </CardHeader>
+
                     {form.errors.search && (
                         <Error message={form.errors.search} />
                     )}
@@ -245,16 +255,20 @@ export default function Products({
                                 <TableHead className="font-bold">
                                     Status
                                 </TableHead>
-                                <TableHead className="text-right font-bold">
-                                    Actions
-                                </TableHead>
+
+                                {canManageProducts && (
+                                    <TableHead className="text-right font-bold">
+                                        Actions
+                                    </TableHead>
+                                )}
                             </TableRow>
                         </TableHeader>
+
                         <TableBody>
                             {products.data.length === 0 && (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={6}
+                                        colSpan={canManageProducts ? 6 : 5}
                                         className="py-10 text-center text-muted-foreground"
                                     >
                                         {hasAppliedFilters ? (
@@ -273,8 +287,9 @@ export default function Products({
                                                     No products yet
                                                 </p>
                                                 <p className="mt-1 text-sm">
-                                                    Add your first product to
-                                                    get started.
+                                                    {canManageProducts
+                                                        ? 'Add your first product to get started.'
+                                                        : 'Products will appear here once added.'}
                                                 </p>
                                             </>
                                         )}
@@ -315,63 +330,72 @@ export default function Products({
                                                 </div>
                                             </div>
                                         </TableCell>
+
                                         <TableCell>{category.name}</TableCell>
+
                                         <TableCell className="font-bold">
                                             {price} KM
                                         </TableCell>
+
                                         <TableCell>{available_stock}</TableCell>
+
                                         <TableCell>
                                             {is_active ? 'Active' : 'Inactive'}
                                         </TableCell>
-                                        <TableCell className="text-right">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger
-                                                    render={
-                                                        <Button
-                                                            variant="outline"
-                                                            size="icon"
-                                                            aria-label={`Actions for ${name}`}
-                                                        >
-                                                            <MoreHorizontalIcon aria-hidden="true" />
-                                                        </Button>
-                                                    }
-                                                />
-                                                <DropdownMenuContent
-                                                    align="start"
-                                                    className="w-40"
-                                                >
-                                                    <DropdownMenuGroup>
-                                                        <DropdownMenuItem
-                                                            variant="default"
-                                                            className="hover:cursor-pointer"
-                                                            render={
-                                                                <Link
-                                                                    href={`/admin/products/${id}/edit`}
-                                                                />
-                                                            }
-                                                        >
-                                                            <Pencil />
-                                                            Edit
-                                                        </DropdownMenuItem>
-                                                        <DropdownMenuItem
-                                                            variant="destructive"
-                                                            className="hover:cursor-pointer"
-                                                            onClick={() =>
-                                                                setSelectedProduct(
-                                                                    {
-                                                                        id,
-                                                                        name,
-                                                                    },
-                                                                )
-                                                            }
-                                                        >
-                                                            <Trash />
-                                                            Delete
-                                                        </DropdownMenuItem>
-                                                    </DropdownMenuGroup>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </TableCell>
+
+                                        {canManageProducts && (
+                                            <TableCell className="text-right">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger
+                                                        render={
+                                                            <Button
+                                                                variant="outline"
+                                                                size="icon"
+                                                                aria-label={`Actions for ${name}`}
+                                                            >
+                                                                <MoreHorizontalIcon aria-hidden="true" />
+                                                            </Button>
+                                                        }
+                                                    />
+
+                                                    <DropdownMenuContent
+                                                        align="start"
+                                                        className="w-40"
+                                                    >
+                                                        <DropdownMenuGroup>
+                                                            <DropdownMenuItem
+                                                                variant="default"
+                                                                className="hover:cursor-pointer"
+                                                                render={
+                                                                    <Link
+                                                                        href={`/admin/products/${id}/edit`}
+                                                                    />
+                                                                }
+                                                            >
+                                                                <Pencil aria-hidden="true" />
+                                                                Edit
+                                                            </DropdownMenuItem>
+
+                                                            <DropdownMenuItem
+                                                                variant="destructive"
+                                                                className="hover:cursor-pointer"
+                                                                onClick={() =>
+                                                                    setSelectedProduct(
+                                                                        {
+                                                                            id,
+                                                                            name,
+                                                                        },
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Trash aria-hidden="true" />
+                                                                Delete
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuGroup>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </TableCell>
+                                        )}
                                     </TableRow>
                                 ),
                             )}
@@ -418,7 +442,7 @@ export default function Products({
                 </div>
             </Card>
 
-            {selectedProduct && (
+            {canManageProducts && selectedProduct && (
                 <DeleteProductDialog
                     product={selectedProduct}
                     onClose={() => setSelectedProduct(null)}

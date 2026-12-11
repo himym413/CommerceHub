@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AccessLevel;
 use App\Models\Category;
 use App\Models\Permission;
 use App\Models\Product;
@@ -24,6 +25,7 @@ test('authorized staff can access edit page with correct product and categories'
 
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -68,6 +70,7 @@ test('updating without an upload preserves the existing image', function () {
 
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -121,6 +124,7 @@ test('updating with an upload replaces existing image', function () {
 
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -175,6 +179,7 @@ test('updating with an upload works for a product that has no previous image', f
 
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -235,6 +240,7 @@ test('failed update removes new image from storage', function () {
 
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -313,6 +319,7 @@ test("another product's sku is submitted", function () {
 
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -371,6 +378,7 @@ test('invalid field values are rejected', function () {
 
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -461,6 +469,7 @@ test('invalid file types are rejected', function () {
 
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -520,6 +529,7 @@ test('images larger than 2MB are rejected', function () {
 
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -608,6 +618,7 @@ test('inactive staff with permission receives 403 when trying to update the prod
 
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -737,6 +748,7 @@ test('inactive staff with permission cannot access the product edit page', funct
 
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -802,6 +814,7 @@ test('authorized staff requests nonexistent product', function () {
 
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([

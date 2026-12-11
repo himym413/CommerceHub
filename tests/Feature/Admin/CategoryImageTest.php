@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AccessLevel;
 use App\Models\Category;
 use App\Models\Permission;
 use App\Models\Product;
@@ -13,6 +14,7 @@ beforeEach(function () {
 
     $permission = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([

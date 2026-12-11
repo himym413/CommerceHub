@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AccessLevel;
 use App\Models\Category;
 use App\Models\Permission;
 use App\Models\Product;
@@ -10,6 +11,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 test('lists categories with their product counts', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -49,6 +51,7 @@ test('denies category access to staff without permission', function () {
 test('staff with permission can create a category', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => true,
@@ -70,6 +73,7 @@ test('staff with permission can create a category', function () {
 test('invalid names are rejected on create', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => true,
@@ -96,6 +100,7 @@ test('invalid names are rejected on create', function () {
 test('duplicate names are rejected', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => true,
@@ -153,6 +158,7 @@ test('guests are redirected to login when trying to create a category', function
 test('staff with permission can update a category', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => true,
@@ -178,6 +184,7 @@ test('staff with permission can update a category', function () {
 test('keeping the existing name is possible', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => true,
@@ -205,6 +212,7 @@ test('keeping the existing name is possible', function () {
 test('existing category name is rejected', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => true,
@@ -238,6 +246,7 @@ test('existing category name is rejected', function () {
 test('invalid names are rejected on update', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => true,
@@ -321,6 +330,7 @@ test('guests are redirected to login when trying to update a category', function
 test('staff with permission can delete an empty category', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => true,
@@ -344,6 +354,7 @@ test('staff with permission can delete an empty category', function () {
 test('deleting a category containing products is rejected', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => true,
@@ -429,6 +440,7 @@ test('guests are redirected to login when trying to delete a category', function
 test('denies category operations to inactive staff with permission', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
