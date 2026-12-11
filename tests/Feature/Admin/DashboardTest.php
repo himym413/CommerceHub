@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AccessLevel;
 use App\Models\Category;
 use App\Models\Permission;
 use App\Models\Product;
@@ -29,10 +30,12 @@ test('staff with permissions receive correct summary counts and low stock produc
 
     $permission1 = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $permission2 = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -86,10 +89,12 @@ test('low stock includes zero and threshold stock but excludes higher stock and 
 
     $permission1 = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $permission2 = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -150,10 +155,12 @@ test('dashboard returns the five lowest-stock products and counts all matches', 
 
     $permission1 = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $permission2 = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -182,6 +189,7 @@ test('dashboard returns the five lowest-stock products and counts all matches', 
 test('staff without product permission do not receive product statistics or low-stock products', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -221,6 +229,7 @@ test('staff without product permission do not receive product statistics or low-
 test('staff without category permission receive product statistics and low-stock products but no category count', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -255,10 +264,12 @@ test('staff without category permission receive product statistics and low-stock
 test('authorized staff receive zero counts and an empty stock list for an empty catalog', function () {
     $permission1 = Permission::factory()->create([
         'name' => 'manage-categories',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $permission2 = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([

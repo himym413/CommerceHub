@@ -10,6 +10,16 @@ export type User = {
     [key: string]: unknown; // This allows for additional properties...
 };
 
+export type AuthAbilities = {
+    accessAdmin: boolean;
+    viewProducts: boolean;
+    manageProducts: boolean;
+    viewCategories: boolean;
+    manageCategories: boolean;
+};
+
 export type Auth = {
-    user: User;
+    user: Pick<User, 'id' | 'first_name' | 'last_name' | 'email'> | null;
+    isAuthenticated: boolean;
+    can: AuthAbilities;
 };

@@ -37,10 +37,11 @@ Route::middleware(['auth:staff,web', 'can:access-admin'])->prefix('admin')->name
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
 
-    Route::middleware('can:manage-categories')->group(function () {
-        Route::get('/categories', [AdminCategoryController::class, 'index'])
-            ->name('categories');
+    Route::get('/categories', [AdminCategoryController::class, 'index'])
+        ->middleware('can:view-categories')
+        ->name('categories');
 
+    Route::middleware('can:manage-categories')->group(function () {
         Route::post('/categories', [AdminCategoryController::class, 'store'])
             ->name('categories.store');
 
@@ -51,10 +52,11 @@ Route::middleware(['auth:staff,web', 'can:access-admin'])->prefix('admin')->name
             ->name('categories.destroy');
     });
 
-    Route::middleware('can:manage-products')->group(function () {
-        Route::get('/products', [AdminProductController::class, 'index'])
-            ->name('products');
+    Route::get('/products', [AdminProductController::class, 'index'])
+        ->middleware('can:view-products')
+        ->name('products');
 
+    Route::middleware('can:manage-products')->group(function () {
         Route::get('/products/create', [AdminProductController::class, 'create'])
             ->name('products.create');
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AccessLevel;
 use App\Models\Category;
 use App\Models\Permission;
 use App\Models\Product;
@@ -12,6 +13,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 test('authorized staff can view products and creation page', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => true,
@@ -35,6 +37,7 @@ test('authorized staff can view products and creation page', function () {
 test('authorized staff can create products without image', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => true,
@@ -70,6 +73,7 @@ test('authorized staff can create products without image', function () {
 test('authorized staff can create products with image', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => true,
@@ -106,6 +110,7 @@ test('authorized staff can create products with image', function () {
 test('invalid fields are rejected when creating a product', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => true,
@@ -179,6 +184,7 @@ test('invalid fields are rejected when creating a product', function () {
 test('duplicate SKU is rejected when creating a product', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => true,
@@ -244,6 +250,7 @@ test('staff without permission receives 403 when trying to create a product', fu
 test('inactive staff with permission receives 403 when trying to create a product', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
     $staffMember = Staff::factory()->create([
         'is_active' => false,
@@ -334,6 +341,7 @@ test('guests are redirected to login when trying to create a product', function 
 test('invalid file types are rejected when creating a product', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -368,6 +376,7 @@ test('invalid file types are rejected when creating a product', function () {
 test('images larger than 2MB are rejected when creating a product', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -402,6 +411,7 @@ test('images larger than 2MB are rejected when creating a product', function () 
 test('removes the uploaded image when product creation fails', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([
@@ -452,6 +462,7 @@ test('removes the uploaded image when product creation fails', function () {
 test('creates an inactive product with zero stock and empty optional fields', function () {
     $permission = Permission::factory()->create([
         'name' => 'manage-products',
+        'access_level' => AccessLevel::EDIT,
     ]);
 
     $staffMember = Staff::factory()->create([

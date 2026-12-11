@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\AccessLevel;
 use App\Models\Permission;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -27,6 +28,7 @@ class PermissionFactory extends Factory
         return [
             'name' => $permissionName,
             'label' => $permissionLabel,
+            'access_level' => AccessLevel::NONE,
         ];
     }
 }

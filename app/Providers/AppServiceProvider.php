@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\AccessLevel;
 use App\Models\Staff;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -51,20 +52,24 @@ class AppServiceProvider extends ServiceProvider
             return $account instanceof Staff && $account->is_active;
         });
 
+        Gate::define('view-categories', function (User|Staff $account): bool {
+            return $account instanceof Staff
+                && $account->hasPermissionLevel('manage-categories', AccessLevel::VIEW);
+        });
+
         Gate::define('manage-categories', function (User|Staff $account): bool {
             return $account instanceof Staff
-                && $account->is_active
-                && $account->role()
-                    ->whereRelation('permissions', 'permissions.name', 'manage-categories')
-                    ->exists();
+                && $account->hasPermissionLevel('manage-categories', AccessLevel::EDIT);
+        });
+
+        Gate::define('view-products', function (User|Staff $account): bool {
+            return $account instanceof Staff
+                && $account->hasPermissionLevel('manage-products', AccessLevel::VIEW);
         });
 
         Gate::define('manage-products', function (User|Staff $account): bool {
             return $account instanceof Staff
-                && $account->is_active
-                && $account->role()
-                    ->whereRelation('permissions', 'permissions.name', 'manage-products')
-                    ->exists();
+                && $account->hasPermissionLevel('manage-products', AccessLevel::EDIT);
         });
     }
 

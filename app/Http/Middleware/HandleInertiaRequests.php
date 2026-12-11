@@ -42,8 +42,20 @@ class HandleInertiaRequests extends Middleware
                 $account = $request->user('staff') ?? $request->user('web');
 
                 return [
-                    'user' => $account?->only('id', 'first_name', 'last_name', 'email'),
+                    'user' => $account?->only(
+                        'id',
+                        'first_name',
+                        'last_name',
+                        'email',
+                    ),
                     'isAuthenticated' => $account !== null,
+                    'can' => [
+                        'accessAdmin' => $account?->can('access-admin') ?? false,
+                        'viewProducts' => $account?->can('view-products') ?? false,
+                        'manageProducts' => $account?->can('manage-products') ?? false,
+                        'viewCategories' => $account?->can('view-categories') ?? false,
+                        'manageCategories' => $account?->can('manage-categories') ?? false,
+                    ],
                 ];
             },
         ];

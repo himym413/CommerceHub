@@ -19,6 +19,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AdminLayout from '@/layouts/admin-layout';
+import { usePage } from '@inertiajs/react';
 import {
     MoreHorizontalIcon,
     Pencil,
@@ -44,14 +45,21 @@ type CategoriesProps = {
 };
 
 export default function Categories({ categories }: CategoriesProps) {
+    const { auth } = usePage().props;
+    const canManageCategories = auth.can.manageCategories;
+
     const [selectedCategory, setSelectedCategory] =
         useState<SelectedCategory | null>(null);
 
     return (
         <AdminLayout
             title="Categories"
-            subtitle="Manage the categories in your catalog."
-            actions={<CreateCategoryDialog />}
+            subtitle={
+                canManageCategories
+                    ? 'Manage the categories in your catalog.'
+                    : 'View the categories in your catalog.'
+            }
+            actions={canManageCategories && <CreateCategoryDialog />}
             mainSectionWidth="w-4/5"
         >
             <Card className="m-0 w-full p-0 sm:max-w-4/5">
@@ -65,22 +73,27 @@ export default function Categories({ categories }: CategoriesProps) {
                                 <TableHead className="font-bold">
                                     Products
                                 </TableHead>
-                                <TableHead className="text-right font-bold">
-                                    Actions
-                                </TableHead>
+
+                                {canManageCategories && (
+                                    <TableHead className="text-right font-bold">
+                                        Actions
+                                    </TableHead>
+                                )}
                             </TableRow>
                         </TableHeader>
+
                         <TableBody>
                             {categories.length === 0 && (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={3}
+                                        colSpan={canManageCategories ? 3 : 2}
                                         className="py-10 text-center text-muted-foreground"
                                     >
                                         No categories yet.
                                     </TableCell>
                                 </TableRow>
                             )}
+
                             {categories.map((category) => (
                                 <TableRow key={category.id}>
                                     <TableCell>
@@ -106,61 +119,67 @@ export default function Categories({ categories }: CategoriesProps) {
                                             </span>
                                         </div>
                                     </TableCell>
+
                                     <TableCell>
                                         {category.products_count}
                                     </TableCell>
-                                    <TableCell className="text-right">
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger
-                                                render={
-                                                    <Button
-                                                        variant="outline"
-                                                        size="icon"
-                                                        aria-label={`Actions for ${category.name}`}
-                                                    >
-                                                        <MoreHorizontalIcon aria-hidden="true" />
-                                                    </Button>
-                                                }
-                                            />
-                                            <DropdownMenuContent
-                                                align="start"
-                                                className="w-40"
-                                            >
-                                                <DropdownMenuGroup>
-                                                    <DropdownMenuItem
-                                                        variant="default"
-                                                        className="cursor-pointer"
-                                                        onClick={() =>
-                                                            setSelectedCategory(
-                                                                {
-                                                                    category,
-                                                                    action: 'edit',
-                                                                },
-                                                            )
-                                                        }
-                                                    >
-                                                        <Pencil aria-hidden="true" />
-                                                        Edit
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        variant="destructive"
-                                                        className="cursor-pointer"
-                                                        onClick={() =>
-                                                            setSelectedCategory(
-                                                                {
-                                                                    category,
-                                                                    action: 'delete',
-                                                                },
-                                                            )
-                                                        }
-                                                    >
-                                                        <Trash aria-hidden="true" />
-                                                        Delete
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuGroup>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </TableCell>
+
+                                    {canManageCategories && (
+                                        <TableCell className="text-right">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger
+                                                    render={
+                                                        <Button
+                                                            variant="outline"
+                                                            size="icon"
+                                                            aria-label={`Actions for ${category.name}`}
+                                                        >
+                                                            <MoreHorizontalIcon aria-hidden="true" />
+                                                        </Button>
+                                                    }
+                                                />
+
+                                                <DropdownMenuContent
+                                                    align="start"
+                                                    className="w-40"
+                                                >
+                                                    <DropdownMenuGroup>
+                                                        <DropdownMenuItem
+                                                            variant="default"
+                                                            className="cursor-pointer"
+                                                            onClick={() =>
+                                                                setSelectedCategory(
+                                                                    {
+                                                                        category,
+                                                                        action: 'edit',
+                                                                    },
+                                                                )
+                                                            }
+                                                        >
+                                                            <Pencil aria-hidden="true" />
+                                                            Edit
+                                                        </DropdownMenuItem>
+
+                                                        <DropdownMenuItem
+                                                            variant="destructive"
+                                                            className="cursor-pointer"
+                                                            onClick={() =>
+                                                                setSelectedCategory(
+                                                                    {
+                                                                        category,
+                                                                        action: 'delete',
+                                                                    },
+                                                                )
+                                                            }
+                                                        >
+                                                            <Trash aria-hidden="true" />
+                                                            Delete
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuGroup>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    )}
                                 </TableRow>
                             ))}
                         </TableBody>
@@ -168,21 +187,25 @@ export default function Categories({ categories }: CategoriesProps) {
                 </CardContent>
             </Card>
 
-            {selectedCategory && selectedCategory.action === 'edit' && (
-                <EditCategoryDialog
-                    key={selectedCategory.category.id}
-                    category={selectedCategory.category}
-                    onClose={() => setSelectedCategory(null)}
-                />
-            )}
+            {canManageCategories &&
+                selectedCategory &&
+                selectedCategory.action === 'edit' && (
+                    <EditCategoryDialog
+                        key={selectedCategory.category.id}
+                        category={selectedCategory.category}
+                        onClose={() => setSelectedCategory(null)}
+                    />
+                )}
 
-            {selectedCategory && selectedCategory.action === 'delete' && (
-                <DeleteCategoryDialog
-                    key={selectedCategory.category.id}
-                    category={selectedCategory.category}
-                    onClose={() => setSelectedCategory(null)}
-                />
-            )}
+            {canManageCategories &&
+                selectedCategory &&
+                selectedCategory.action === 'delete' && (
+                    <DeleteCategoryDialog
+                        key={selectedCategory.category.id}
+                        category={selectedCategory.category}
+                        onClose={() => setSelectedCategory(null)}
+                    />
+                )}
         </AdminLayout>
     );
 }

@@ -9,41 +9,48 @@ import {
     SidebarRail,
 } from '@/components/ui/sidebar';
 import { House, Box, Tag, ShoppingCart, Users } from 'lucide-react';
-
-// This is sample data.
-const data = {
-    operations: [
-        {
-            title: 'Dashboard',
-            url: '/admin/dashboard',
-            icon: <House />,
-        },
-        {
-            title: 'Categories',
-            url: '/admin/categories',
-            icon: <Tag />,
-        },
-        {
-            title: 'Products',
-            url: '/admin/products',
-            icon: <Box />,
-        },
-        {
-            title: 'Orders',
-            url: '/admin/orders',
-            icon: <ShoppingCart />,
-        },
-    ],
-    administration: [
-        {
-            name: 'Staff and roles',
-            url: '/admin/administration',
-            icon: <Users />,
-        },
-    ],
-};
+import { usePage } from '@inertiajs/react';
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+    const { auth } = usePage().props;
+
+    const data = {
+        operations: [
+            {
+                title: 'Dashboard',
+                url: '/admin/dashboard',
+                icon: <House />,
+                visible: auth.can.accessAdmin,
+            },
+            {
+                title: 'Categories',
+                url: '/admin/categories',
+                icon: <Tag />,
+                visible: auth.can.viewCategories,
+            },
+            {
+                title: 'Products',
+                url: '/admin/products',
+                icon: <Box />,
+                visible: auth.can.viewProducts,
+            },
+            {
+                title: 'Orders',
+                url: '/admin/orders',
+                icon: <ShoppingCart />,
+                visible: true,
+            },
+        ],
+        administration: [
+            {
+                name: 'Staff and roles',
+                url: '/admin/administration',
+                icon: <Users />,
+                visible: true,
+            },
+        ],
+    };
+
     return (
         <Sidebar collapsible="icon" {...props}>
             <SidebarHeader>
@@ -65,8 +72,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </a>
             </SidebarHeader>
             <SidebarContent>
-                <NavOperations items={data.operations} />
-                <NavAdministration projects={data.administration} />
+                <NavOperations
+                    items={data.operations.filter((item) => item.visible)}
+                />
+                <NavAdministration
+                    projects={data.administration.filter(
+                        (item) => item.visible,
+                    )}
+                />
             </SidebarContent>
             <SidebarRail />
         </Sidebar>

@@ -7,7 +7,8 @@ import {
     SidebarSeparator,
     SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { ReactNode } from 'react';
+import { usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 
 type AdminLayoutProps = {
     title: string;
@@ -24,13 +25,7 @@ export default function AdminLayout({
     mainSectionWidth = 'w-full',
     children,
 }: AdminLayoutProps) {
-    const data = {
-        user: {
-            name: 'shadcn',
-            email: 'm@example.com',
-            avatar: '/avatars/shadcn.jpg',
-        },
-    };
+    const { auth } = usePage().props;
 
     return (
         <SidebarProvider>
@@ -46,12 +41,19 @@ export default function AdminLayout({
                         <span className="text-sm opacity-70">{title}</span>
                     </div>
 
-                    <NavUser user={data.user} />
+                    {auth.user && (
+                        <NavUser
+                            user={{
+                                name: `${auth.user.first_name} ${auth.user.last_name}`,
+                                email: auth.user.email,
+                            }}
+                        />
+                    )}
                 </header>
 
                 <SidebarSeparator className="mx-0 mt-1 w-full bg-storefront-border" />
 
-                <main className="/70 flex h-screen flex-1 flex-col gap-4 bg-storefront-sage px-4 pt-2 pb-6 sm:px-6">
+                <main className="flex h-screen flex-1 flex-col gap-4 bg-storefront-sage px-4 pt-2 pb-6 sm:px-6">
                     <section
                         className={`flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between ${mainSectionWidth}`}
                     >

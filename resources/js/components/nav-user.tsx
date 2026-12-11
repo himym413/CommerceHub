@@ -27,10 +27,21 @@ export function NavUser({
     user: {
         name: string;
         email: string;
-        avatar: string;
+        avatar?: string;
     };
 }) {
     const { isMobile } = useSidebar();
+
+    const initials =
+        user.name
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part.charAt(0))
+            .join('')
+            .toUpperCase() || '?';
+
     return (
         <SidebarMenu className="w-auto">
             <SidebarMenuItem>
@@ -44,8 +55,13 @@ export function NavUser({
                         }
                     >
                         <Avatar>
-                            <AvatarImage src={user.avatar} alt={user.name} />
-                            <AvatarFallback>CN</AvatarFallback>
+                            {user.avatar && (
+                                <AvatarImage
+                                    src={user.avatar}
+                                    alt={user.name}
+                                />
+                            )}
+                            <AvatarFallback>{initials}</AvatarFallback>
                         </Avatar>
                         <div className="grid flex-1 text-left text-sm leading-tight">
                             <span className="truncate font-medium">
