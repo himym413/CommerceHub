@@ -8,7 +8,7 @@ import {
     SidebarHeader,
     SidebarRail,
 } from '@/components/ui/sidebar';
-import { House, Box, Tag, ShoppingCart, Users } from 'lucide-react';
+import { House, Box, Tag, ShoppingCart, Users, ShieldUser } from 'lucide-react';
 import { usePage } from '@inertiajs/react';
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
@@ -43,10 +43,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         ],
         administration: [
             {
-                name: 'Staff and roles',
-                url: '/admin/administration',
+                name: 'Staff',
+                url: '/admin/staff',
                 icon: <Users />,
                 visible: true,
+            },
+            {
+                name: 'Roles',
+                url: '/admin/roles',
+                icon: <ShieldUser />,
+                visible: auth.can.viewRoles,
             },
         ],
     };

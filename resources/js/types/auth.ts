@@ -16,6 +16,8 @@ export type AuthAbilities = {
     manageProducts: boolean;
     viewCategories: boolean;
     manageCategories: boolean;
+    viewRoles: boolean;
+    manageRoles: boolean;
 };
 
 export type Auth = {

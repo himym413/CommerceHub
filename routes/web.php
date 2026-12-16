@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Storefront\HomeController;
@@ -71,5 +72,14 @@ Route::middleware(['auth:staff,web', 'can:access-admin'])->prefix('admin')->name
 
         Route::delete('/products/{product}', [AdminProductController::class, 'destroy'])
             ->name('products.destroy');
+    });
+
+    Route::get('/roles', [RoleController::class, 'index'])
+        ->middleware('can:view-roles')
+        ->name('roles');
+
+    Route::middleware('can:manage-roles')->group(function () {
+        Route::patch('/roles/{role}', [RoleController::class, 'update'])
+            ->name('roles.update');
     });
 });

@@ -14,6 +14,7 @@ export function NavAdministration({
         name: string;
         url: string;
         icon: React.ReactNode;
+        isActive?: boolean;
     }[];
 }) {
     return (
@@ -26,6 +27,7 @@ export function NavAdministration({
                             render={
                                 <Link href={item.url} aria-label={item.name} />
                             }
+                            isActive={location.pathname === item.url}
                             tooltip={item.name}
                         >
                             {item.icon}
