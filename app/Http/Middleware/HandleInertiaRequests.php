@@ -55,6 +55,8 @@ class HandleInertiaRequests extends Middleware
                         'manageProducts' => $account?->can('manage-products') ?? false,
                         'viewCategories' => $account?->can('view-categories') ?? false,
                         'manageCategories' => $account?->can('manage-categories') ?? false,
+                        'viewRoles' => $account?->can('view-roles') ?? false,
+                        'manageRoles' => $account?->can('manage-roles') ?? false,
                     ],
                 ];
             },

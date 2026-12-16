@@ -30,7 +30,7 @@ export function DeleteCategoryDialog({
         <Dialog
             open={true}
             onOpenChange={(isOpen) => {
-                if (!isOpen) {
+                if (!isOpen && !form.processing) {
                     onClose();
                 }
             }}
@@ -40,6 +40,11 @@ export function DeleteCategoryDialog({
                     className="space-y-4"
                     onSubmit={(event) => {
                         event.preventDefault();
+
+                        if (form.processing) {
+                            return;
+                        }
+
                         form.delete(`/admin/categories/${category.id}`, {
                             onSuccess: () => {
                                 onClose();
@@ -70,6 +75,7 @@ export function DeleteCategoryDialog({
                                     variant="outline"
                                     type="button"
                                     className="hover:cursor-pointer"
+                                    disabled={form.processing}
                                 >
                                     Cancel
                                 </Button>
@@ -81,7 +87,7 @@ export function DeleteCategoryDialog({
                             className="cursor-pointer"
                             disabled={form.processing}
                         >
-                            Delete
+                            {form.processing ? 'Deleting...' : 'Delete'}
                         </Button>
                     </DialogFooter>
                 </form>
