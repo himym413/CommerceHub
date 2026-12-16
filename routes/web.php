@@ -81,5 +81,11 @@ Route::middleware(['auth:staff,web', 'can:access-admin'])->prefix('admin')->name
     Route::middleware('can:manage-roles')->group(function () {
         Route::patch('/roles/{role}', [RoleController::class, 'update'])
             ->name('roles.update');
+
+        Route::get('/roles/create', [RoleController::class, 'create'])
+            ->name('roles.create');
+
+        Route::post('/roles', [RoleController::class, 'store'])
+            ->name('roles.store');
     });
 });

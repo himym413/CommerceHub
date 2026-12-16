@@ -5,7 +5,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 
 export function NavAdministration({
     projects,
@@ -17,6 +17,9 @@ export function NavAdministration({
         isActive?: boolean;
     }[];
 }) {
+    const { url } = usePage();
+    const pathname = url.split(/[?#]/)[0] ?? '/';
+
     return (
         <SidebarGroup>
             <SidebarGroupLabel>Administration</SidebarGroupLabel>
@@ -27,7 +30,10 @@ export function NavAdministration({
                             render={
                                 <Link href={item.url} aria-label={item.name} />
                             }
-                            isActive={location.pathname === item.url}
+                            isActive={
+                                pathname === item.url ||
+                                pathname.startsWith(`${item.url}/`)
+                            }
                             tooltip={item.name}
                         >
                             {item.icon}

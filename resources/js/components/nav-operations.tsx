@@ -5,7 +5,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 
 export function NavOperations({
     items,
@@ -21,6 +21,9 @@ export function NavOperations({
         }[];
     }[];
 }) {
+    const { url } = usePage();
+    const pathname = url.split(/[?#]/)[0] ?? '/';
+
     return (
         <SidebarGroup>
             <SidebarGroupLabel>Operations</SidebarGroupLabel>
@@ -29,7 +32,10 @@ export function NavOperations({
                     <SidebarMenuItem key={item.title}>
                         <SidebarMenuButton
                             render={<Link href={item.url} />}
-                            isActive={location.pathname === item.url}
+                            isActive={
+                                pathname === item.url ||
+                                pathname.startsWith(`${item.url}/`)
+                            }
                             tooltip={item.title}
                         >
                             {item.icon}

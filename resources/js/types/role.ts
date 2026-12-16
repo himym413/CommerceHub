@@ -15,3 +15,5 @@ export type Role = {
 
     permissions: RolePermission[];
 };
+
+export type CreateRolePermission = Omit<RolePermission, 'id'>;
