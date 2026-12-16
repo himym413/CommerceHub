@@ -87,5 +87,8 @@ Route::middleware(['auth:staff,web', 'can:access-admin'])->prefix('admin')->name
 
         Route::post('/roles', [RoleController::class, 'store'])
             ->name('roles.store');
+
+        Route::delete('/roles/{role}', [RoleController::class, 'destroy'])
+            ->name('roles.destroy');
     });
 });

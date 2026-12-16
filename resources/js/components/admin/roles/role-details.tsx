@@ -12,6 +12,8 @@ import { toast } from '@/components/ui/toast';
 import type { Role } from '@/types/role';
 import { useForm, usePage } from '@inertiajs/react';
 import RolePermissions from './role-permissions';
+import { useState } from 'react';
+import DeleteRoleDialog from './delete-role-dialog';
 
 type RoleDetailsProps = {
     role: Role;
@@ -20,6 +22,8 @@ type RoleDetailsProps = {
 export default function RoleDetails({ role }: RoleDetailsProps) {
     const { auth } = usePage().props;
     const canManageRoles = auth.can.manageRoles;
+
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
     const form = useForm({
         name: role.name,
@@ -53,16 +57,41 @@ export default function RoleDetails({ role }: RoleDetailsProps) {
                 }}
             >
                 <CardHeader className="px-5 pt-5 pb-5 sm:px-6">
-                    <div className="flex flex-wrap items-center gap-3">
-                        <h2 className="min-w-0 text-xl font-bold wrap-break-word text-storefront-ink">
-                            {role.name}
-                        </h2>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex min-w-0 flex-wrap items-center gap-3">
+                            <h2 className="min-w-0 text-xl font-bold wrap-break-word text-storefront-ink">
+                                {role.name}
+                            </h2>
 
-                        <span className="shrink-0 rounded-full bg-storefront-brand/10 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-storefront-brand tabular-nums">
-                            {role.staff_count}{' '}
-                            {role.staff_count === 1 ? 'member' : 'members'}
-                        </span>
+                            <span className="shrink-0 rounded-full bg-storefront-brand/10 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-storefront-brand tabular-nums">
+                                {role.staff_count}{' '}
+                                {role.staff_count === 1 ? 'member' : 'members'}
+                            </span>
+                        </div>
+
+                        {canManageRoles && role.slug !== 'admin' && (
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                disabled={
+                                    form.processing || role.staff_count > 0
+                                }
+                                onClick={() => setIsDeleteDialogOpen(true)}
+                                className="shrink-0 cursor-pointer transition-opacity hover:opacity-90"
+                            >
+                                Delete role
+                            </Button>
+                        )}
                     </div>
+
+                    {canManageRoles &&
+                        role.slug !== 'admin' &&
+                        role.staff_count > 0 && (
+                            <p className="mt-2 text-xs text-storefront-muted">
+                                Reassign all staff members before deleting this
+                                role.
+                            </p>
+                        )}
                 </CardHeader>
 
                 <CardContent className="space-y-6 px-5 pb-6 sm:px-6">
@@ -178,6 +207,13 @@ export default function RoleDetails({ role }: RoleDetailsProps) {
                     )}
                 </CardFooter>
             </form>
+
+            {isDeleteDialogOpen && (
+                <DeleteRoleDialog
+                    role={role}
+                    onClose={() => setIsDeleteDialogOpen(false)}
+                />
+            )}
         </Card>
     );
 }

@@ -122,4 +122,29 @@ class RoleController extends Controller
             ? redirect()->route('admin.roles')
             : redirect()->route('admin.dashboard');
     }
+
+    public function destroy(Role $role): RedirectResponse
+    {
+        DB::transaction(function () use ($role) {
+            $lockedRole = Role::whereKey($role->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedRole->slug === 'admin') {
+                throw ValidationException::withMessages([
+                    'role' => 'The Admin role cannot be deleted.',
+                ]);
+            }
+
+            if ($lockedRole->staff()->exists()) {
+                throw ValidationException::withMessages([
+                    'role' => 'This role cannot be deleted while staff members are assigned to it.',
+                ]);
+            }
+
+            $lockedRole->delete();
+        });
+
+        return redirect(route('admin.roles'));
+    }
 }
