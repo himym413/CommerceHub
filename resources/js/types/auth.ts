@@ -18,6 +18,8 @@ export type AuthAbilities = {
     manageCategories: boolean;
     viewRoles: boolean;
     manageRoles: boolean;
+    viewStaff: boolean;
+    manageStaff: boolean;
 };
 
 export type Auth = {

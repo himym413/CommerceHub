@@ -81,6 +81,16 @@ class AppServiceProvider extends ServiceProvider
             return $account instanceof Staff
                 && $account->hasPermissionLevel('manage-roles', AccessLevel::EDIT);
         });
+
+        Gate::define('view-staff', function (User|Staff $account): bool {
+            return $account instanceof Staff
+                && $account->hasPermissionLevel('manage-staff', AccessLevel::VIEW);
+        });
+
+        Gate::define('manage-staff', function (User|Staff $account): bool {
+            return $account instanceof Staff
+                && $account->hasPermissionLevel('manage-staff', AccessLevel::EDIT);
+        });
     }
 
     /**

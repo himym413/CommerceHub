@@ -1,43 +1,16 @@
 import { DeleteProductDialog } from '@/components/admin/products/delete-product-dialog';
+import ProductTable from '@/components/admin/products/product-table';
+import FilterSelect from '@/components/filter-select';
+import PaginationBlock from '@/components/pagination-block';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import Error from '@/components/ui/error';
 import { Input } from '@/components/ui/input';
-import {
-    Pagination,
-    PaginationContent,
-    PaginationItem,
-    PaginationNext,
-    PaginationPrevious,
-} from '@/components/ui/pagination';
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import AdminLayout from '@/layouts/admin-layout';
 import type { Paginated } from '@/types/pagination';
 import type { CategoryOption, ProductWithCategory } from '@/types/product';
-import { Link, useForm, usePage } from '@inertiajs/react';
-import { MoreHorizontalIcon, Pencil, Plus, Search, Trash } from 'lucide-react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Plus, Search } from 'lucide-react';
 import { type SyntheticEvent, useState } from 'react';
 
 type ProductsProps = {
@@ -148,55 +121,23 @@ export default function Products({
                             />
                         </div>
 
-                        <Select
-                            items={categoryOptions}
+                        <FilterSelect
+                            options={categoryOptions}
                             value={form.data.category}
-                            onValueChange={(value) =>
+                            onChange={(value) =>
                                 form.setData('category', value ?? 'all')
                             }
-                        >
-                            <SelectTrigger
-                                className="w-full"
-                                aria-label="Filter by category"
-                            >
-                                <SelectValue />
-                            </SelectTrigger>
+                            label="Filter by category"
+                        />
 
-                            <SelectContent alignItemWithTrigger={false}>
-                                <SelectGroup>
-                                    {categoryOptions.map(({ label, value }) => (
-                                        <SelectItem key={value} value={value}>
-                                            {label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-
-                        <Select
-                            items={statusOptions}
+                        <FilterSelect
+                            options={statusOptions}
                             value={form.data.status}
-                            onValueChange={(value) =>
+                            onChange={(value) =>
                                 form.setData('status', value ?? 'all')
                             }
-                        >
-                            <SelectTrigger
-                                className="w-full"
-                                aria-label="Filter by status"
-                            >
-                                <SelectValue />
-                            </SelectTrigger>
-
-                            <SelectContent alignItemWithTrigger={false}>
-                                <SelectGroup>
-                                    {statusOptions.map(({ label, value }) => (
-                                        <SelectItem key={value} value={value}>
-                                            {label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                            label="Filter by status"
+                        />
 
                         <Button
                             type="submit"
@@ -213,12 +154,14 @@ export default function Products({
                             disabled={form.processing}
                             className="w-full cursor-pointer"
                             onClick={() => {
-                                form.transform(() => ({}));
-
-                                form.get('/admin/products', {
-                                    preserveState: false,
-                                    preserveScroll: true,
-                                });
+                                router.get(
+                                    '/admin/products',
+                                    {},
+                                    {
+                                        preserveState: false,
+                                        preserveScroll: true,
+                                    },
+                                );
                             }}
                         >
                             Clear filters
@@ -237,209 +180,14 @@ export default function Products({
                 </form>
 
                 <CardContent className="m-0 p-0">
-                    <Table>
-                        <TableHeader>
-                            <TableRow className="bg-muted-foreground/10 hover:bg-muted-foreground/10">
-                                <TableHead className="font-bold">
-                                    Product
-                                </TableHead>
-                                <TableHead className="font-bold">
-                                    Category
-                                </TableHead>
-                                <TableHead className="font-bold">
-                                    Price
-                                </TableHead>
-                                <TableHead className="font-bold">
-                                    Stock
-                                </TableHead>
-                                <TableHead className="font-bold">
-                                    Status
-                                </TableHead>
-
-                                {canManageProducts && (
-                                    <TableHead className="text-right font-bold">
-                                        Actions
-                                    </TableHead>
-                                )}
-                            </TableRow>
-                        </TableHeader>
-
-                        <TableBody>
-                            {products.data.length === 0 && (
-                                <TableRow>
-                                    <TableCell
-                                        colSpan={canManageProducts ? 6 : 5}
-                                        className="py-10 text-center text-muted-foreground"
-                                    >
-                                        {hasAppliedFilters ? (
-                                            <>
-                                                <p className="font-medium">
-                                                    No matching products
-                                                </p>
-                                                <p className="mt-1 text-sm">
-                                                    Try a different search or
-                                                    clear your filters.
-                                                </p>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <p className="font-medium">
-                                                    No products yet
-                                                </p>
-                                                <p className="mt-1 text-sm">
-                                                    {canManageProducts
-                                                        ? 'Add your first product to get started.'
-                                                        : 'Products will appear here once added.'}
-                                                </p>
-                                            </>
-                                        )}
-                                    </TableCell>
-                                </TableRow>
-                            )}
-
-                            {products.data.map(
-                                ({
-                                    id,
-                                    name,
-                                    sku,
-                                    category,
-                                    price,
-                                    available_stock,
-                                    is_active,
-                                    image_path,
-                                }) => (
-                                    <TableRow key={id}>
-                                        <TableCell>
-                                            <div className="flex items-center gap-3">
-                                                <img
-                                                    src={
-                                                        image_path
-                                                            ? `/storage/${image_path}`
-                                                            : '/images/product-placeholder.png'
-                                                    }
-                                                    alt=""
-                                                    className="block h-auto w-10 rounded-sm"
-                                                />
-                                                <div>
-                                                    <p className="text-sm font-bold">
-                                                        {name}
-                                                    </p>
-                                                    <span className="text-xs text-storefront-muted">
-                                                        {sku}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </TableCell>
-
-                                        <TableCell>{category.name}</TableCell>
-
-                                        <TableCell className="font-bold">
-                                            {price} KM
-                                        </TableCell>
-
-                                        <TableCell>{available_stock}</TableCell>
-
-                                        <TableCell>
-                                            {is_active ? 'Active' : 'Inactive'}
-                                        </TableCell>
-
-                                        {canManageProducts && (
-                                            <TableCell className="text-right">
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger
-                                                        render={
-                                                            <Button
-                                                                variant="outline"
-                                                                size="icon"
-                                                                aria-label={`Actions for ${name}`}
-                                                            >
-                                                                <MoreHorizontalIcon aria-hidden="true" />
-                                                            </Button>
-                                                        }
-                                                    />
-
-                                                    <DropdownMenuContent
-                                                        align="start"
-                                                        className="w-40"
-                                                    >
-                                                        <DropdownMenuGroup>
-                                                            <DropdownMenuItem
-                                                                variant="default"
-                                                                className="hover:cursor-pointer"
-                                                                render={
-                                                                    <Link
-                                                                        href={`/admin/products/${id}/edit`}
-                                                                    />
-                                                                }
-                                                            >
-                                                                <Pencil aria-hidden="true" />
-                                                                Edit
-                                                            </DropdownMenuItem>
-
-                                                            <DropdownMenuItem
-                                                                variant="destructive"
-                                                                className="hover:cursor-pointer"
-                                                                onClick={() =>
-                                                                    setSelectedProduct(
-                                                                        {
-                                                                            id,
-                                                                            name,
-                                                                        },
-                                                                    )
-                                                                }
-                                                            >
-                                                                <Trash aria-hidden="true" />
-                                                                Delete
-                                                            </DropdownMenuItem>
-                                                        </DropdownMenuGroup>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            </TableCell>
-                                        )}
-                                    </TableRow>
-                                ),
-                            )}
-                        </TableBody>
-                    </Table>
+                    <ProductTable
+                        products={products.data}
+                        hasAppliedFilters={hasAppliedFilters}
+                        onDelete={(product) => setSelectedProduct(product)}
+                    />
                 </CardContent>
 
-                <div className="mt-6 flex flex-col items-center justify-between gap-4 border-t border-storefront-border p-4 pb-0 sm:flex-row">
-                    <p className="text-sm text-storefront-muted">
-                        Showing {products.from ?? 0}–{products.to ?? 0} of{' '}
-                        {products.total} products
-                    </p>
-
-                    {products.last_page > 1 && (
-                        <Pagination className="mx-0 w-auto">
-                            <PaginationContent>
-                                {products.prev_page_url && (
-                                    <PaginationItem>
-                                        <PaginationPrevious
-                                            href={products.prev_page_url}
-                                            preserveScroll
-                                        />
-                                    </PaginationItem>
-                                )}
-
-                                <PaginationItem>
-                                    <span className="px-3 text-sm">
-                                        Page {products.current_page} of{' '}
-                                        {products.last_page}
-                                    </span>
-                                </PaginationItem>
-
-                                {products.next_page_url && (
-                                    <PaginationItem>
-                                        <PaginationNext
-                                            href={products.next_page_url}
-                                            preserveScroll
-                                        />
-                                    </PaginationItem>
-                                )}
-                            </PaginationContent>
-                        </Pagination>
-                    )}
-                </div>
+                <PaginationBlock items={products} label="products" />
             </Card>
 
             {canManageProducts && selectedProduct && (
