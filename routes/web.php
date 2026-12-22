@@ -96,4 +96,9 @@ Route::middleware(['auth:staff,web', 'can:access-admin'])->prefix('admin')->name
     Route::get('/staff', [StaffController::class, 'index'])
         ->middleware('can:view-staff')
         ->name('staff');
+
+    Route::middleware('can:manage-staff')->group(function () {
+        Route::patch('/staff/{staff}/status', [StaffController::class, 'updateStatus'])
+            ->name('staff.status.update');
+    });
 });

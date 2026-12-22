@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateStaffStatusRequest;
 use App\Models\Role;
 use App\Models\Staff;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -87,5 +91,53 @@ class StaffController extends Controller
                 'status' => $statusQuery !== null ? (bool) $statusQuery : null,
             ],
         ]);
+    }
+
+    public function updateStatus(UpdateStaffStatusRequest $request, Staff $staff): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        DB::transaction(function () use ($request, $staff, $validated) {
+            $adminRole = Role::where('slug', 'admin')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedStaff = Staff::whereKey($staff->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $actor = Staff::whereKey($request->user()->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($actor->can('manage-staff'), 403);
+
+            if ($actor->id === $lockedStaff->id && ! (bool) $validated['is_active']) {
+                throw ValidationException::withMessages([
+                    'is_active' => 'You are not allowed to deactivate your own account.',
+                ]);
+            }
+
+            if ($lockedStaff->role_id === $adminRole->id && $actor->role_id !== $adminRole->id) {
+                abort(403);
+            }
+
+            if ($lockedStaff->role_id === $adminRole->id && $lockedStaff->is_active && ! (bool) $validated['is_active']) {
+                $activeAdminCount = Staff::where('role_id', $adminRole->id)
+                    ->where('is_active', true)
+                    ->count();
+
+                if ($activeAdminCount <= 1) {
+                    throw ValidationException::withMessages([
+                        'is_active' => 'At least one Admin account must remain active.',
+                    ]);
+                }
+            }
+
+            $lockedStaff->is_active = (bool) $validated['is_active'];
+            $lockedStaff->save();
+        });
+
+        return redirect()->route('admin.staff');
     }
 }

@@ -26,9 +26,10 @@ import {
 
 type StaffTableProps = {
     staff: StaffMember[];
+    onChangeStatus: (member: StaffMember) => void;
 };
 
-export default function StaffTable({ staff }: StaffTableProps) {
+export default function StaffTable({ staff, onChangeStatus }: StaffTableProps) {
     const { auth } = usePage().props;
     const canManageStaff = auth.can.manageStaff;
 
@@ -59,8 +60,17 @@ export default function StaffTable({ staff }: StaffTableProps) {
                     </TableRow>
                 )}
 
-                {staff.map(
-                    ({ id, first_name, last_name, email, is_active, role }) => (
+                {staff.map((member) => {
+                    const {
+                        id,
+                        first_name,
+                        last_name,
+                        email,
+                        is_active,
+                        role,
+                    } = member;
+
+                    return (
                         <TableRow key={id}>
                             <TableCell>
                                 <div className="space-y-0.5">
@@ -143,6 +153,13 @@ export default function StaffTable({ staff }: StaffTableProps) {
                                                             ? 'bg-emerald-50 font-medium text-emerald-700 data-highlighted:bg-emerald-100 data-highlighted:text-emerald-800 [&_svg]:text-emerald-600'
                                                             : ''
                                                     }`}
+                                                    disabled={
+                                                        is_active &&
+                                                        id === auth.user?.id
+                                                    }
+                                                    onClick={() =>
+                                                        onChangeStatus(member)
+                                                    }
                                                 >
                                                     {is_active ? (
                                                         <PowerOff aria-hidden="true" />
@@ -160,8 +177,8 @@ export default function StaffTable({ staff }: StaffTableProps) {
                                 </TableCell>
                             )}
                         </TableRow>
-                    ),
-                )}
+                    );
+                })}
             </TableBody>
         </Table>
     );

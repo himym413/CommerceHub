@@ -1,4 +1,5 @@
 import StaffTable from '@/components/admin/staff/staff-table';
+import UpdateStaffStatusDialog from '@/components/admin/staff/update-staff-status-dialog';
 import FilterSelect from '@/components/filter-select';
 import PaginationBlock from '@/components/pagination-block';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,7 @@ import type { Role } from '@/types/role';
 import type { StaffMember } from '@/types/staff';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Plus, Search } from 'lucide-react';
-import type { SyntheticEvent } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 
 type StaffProps = {
     staff: Paginated<StaffMember>;
@@ -26,6 +27,10 @@ type StaffProps = {
 export default function Staff({ staff, roles, filters }: StaffProps) {
     const { auth } = usePage().props;
     const canManageStaff = auth.can.manageStaff;
+
+    const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(
+        null,
+    );
 
     const form = useForm({
         search: filters.search,
@@ -160,11 +165,22 @@ export default function Staff({ staff, roles, filters }: StaffProps) {
                 </form>
 
                 <CardContent>
-                    <StaffTable staff={staff.data} />
+                    <StaffTable
+                        staff={staff.data}
+                        onChangeStatus={(member) => setSelectedStaff(member)}
+                    />
                 </CardContent>
 
                 <PaginationBlock items={staff} label="staff members" />
             </Card>
+
+            {canManageStaff && selectedStaff && (
+                <UpdateStaffStatusDialog
+                    key={selectedStaff.id}
+                    staff={selectedStaff}
+                    onClose={() => setSelectedStaff(null)}
+                />
+            )}
         </AdminLayout>
     );
 }
