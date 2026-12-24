@@ -12,6 +12,7 @@ export type Role = {
     slug: string;
     description: string | null;
     staff_count: number;
+    can_update: boolean;
 
     permissions: RolePermission[];
 };

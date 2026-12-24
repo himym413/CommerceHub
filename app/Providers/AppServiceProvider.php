@@ -83,6 +83,39 @@ class AppServiceProvider extends ServiceProvider
                 && $account->hasPermissionLevel('manage-roles', AccessLevel::EDIT);
         });
 
+        Gate::define('update-role', function (User|Staff $account, Role $role): bool {
+            if (! $account instanceof Staff || ! $account->is_active) {
+                return false;
+            }
+
+            $account->loadMissing('role.permissions');
+
+            $canManageRoles = $account->role->permissions->contains(
+                fn ($permission) => $permission->name === 'manage-roles'
+                    && $permission->access_level === AccessLevel::EDIT,
+            );
+
+            if (! $canManageRoles) {
+                return false;
+            }
+
+            if ($account->role->slug === 'admin') {
+                return true;
+            }
+
+            if ($role->slug === 'admin') {
+                return false;
+            }
+
+            $role->loadMissing('permissions');
+
+            return $account->canGrantPermissionLevels(
+                $role->permissions->mapWithKeys(fn ($permission) => [
+                    $permission->name => $permission->access_level->value,
+                ])->all(),
+            );
+        });
+
         Gate::define('view-staff', function (User|Staff $account): bool {
             return $account instanceof Staff
                 && $account->hasPermissionLevel('manage-staff', AccessLevel::VIEW);

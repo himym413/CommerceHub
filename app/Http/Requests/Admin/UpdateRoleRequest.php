@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Enums\AccessLevel;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\Staff;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -17,7 +18,10 @@ class UpdateRoleRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->can('manage-roles') ?? false;
+        $role = $this->route('role');
+
+        return $role instanceof Role
+            && ($this->user()?->can('update-role', $role) ?? false);
     }
 
     /**
@@ -70,6 +74,10 @@ class UpdateRoleRequest extends FormRequest
                     abort(404);
                 }
 
+                $actor = $this->user();
+
+                abort_unless($actor instanceof Staff, 403);
+
                 foreach ($this->input('permissions') as $index => $permissionData) {
                     $permissionVariantExists = Permission::where('name', $permissionData['name'])
                         ->where('access_level', $permissionData['access_level'])
@@ -88,6 +96,17 @@ class UpdateRoleRequest extends FormRequest
                         $validator->errors()->add(
                             "permissions.{$index}.access_level",
                             'The Admin role must retain Edit access for every permission.',
+                        );
+
+                        continue;
+                    }
+
+                    if (! $actor->canGrantPermissionLevels([
+                        $permissionData['name'] => (int) $permissionData['access_level'],
+                    ])) {
+                        $validator->errors()->add(
+                            "permissions.{$index}.access_level",
+                            'You cannot grant an access level higher than your own.',
                         );
                     }
                 }
