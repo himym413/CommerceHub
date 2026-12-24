@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\AccessLevel;
+use App\Models\Role;
 use App\Models\Staff;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -90,6 +91,50 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-staff', function (User|Staff $account): bool {
             return $account instanceof Staff
                 && $account->hasPermissionLevel('manage-staff', AccessLevel::EDIT);
+        });
+
+        Gate::define('assign-role', function (User|Staff $account, Role $role): bool {
+            if (! $account instanceof Staff || ! $account->is_active) {
+                return false;
+            }
+
+            $account->loadMissing('role.permissions');
+
+            $actorLevels = $account->role->permissions->mapWithKeys(
+                fn ($permission) => [
+                    $permission->name => $permission->access_level->value,
+                ],
+            );
+
+            if (
+                $actorLevels->get('manage-staff', AccessLevel::NONE->value)
+                < AccessLevel::EDIT->value
+            ) {
+                return false;
+            }
+
+            if ($account->role->slug === 'admin') {
+                return true;
+            }
+
+            if ($role->slug === 'admin') {
+                return false;
+            }
+
+            $role->loadMissing('permissions');
+
+            foreach ($role->permissions as $permission) {
+                $actorLevel = $actorLevels->get(
+                    $permission->name,
+                    AccessLevel::NONE->value,
+                );
+
+                if ($permission->access_level->value > $actorLevel) {
+                    return false;
+                }
+            }
+
+            return true;
         });
     }
 

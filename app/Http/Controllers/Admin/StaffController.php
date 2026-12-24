@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreStaffRequest;
 use App\Http\Requests\Admin\UpdateStaffStatusRequest;
 use App\Models\Role;
 use App\Models\Staff;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -136,6 +138,79 @@ class StaffController extends Controller
 
             $lockedStaff->is_active = (bool) $validated['is_active'];
             $lockedStaff->save();
+        });
+
+        return redirect()->route('admin.staff');
+    }
+
+    public function create(Request $request): Response
+    {
+        $roles = Role::select('id', 'name', 'slug')
+            ->with('permissions:id,name,access_level')
+            ->withSum('permissions as total_access_level', 'access_level')
+            ->orderByDesc('total_access_level')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get();
+
+        $roles = $roles->filter(fn (Role $role) => $request->user()->can('assign-role', $role))
+            ->values()
+            ->map(fn (Role $role) => $role->only(['id', 'name']));
+
+        return Inertia::render('admin/staff/create', [
+            'roles' => $roles,
+        ]);
+    }
+
+    public function store(StoreStaffRequest $request): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        DB::transaction(function () use ($request, $validated) {
+            Role::where('slug', 'admin')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $actor = Staff::whereKey($request->user()->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $relevantRoles = Role::whereIn('id', [$actor->role_id, $validated['role_id']])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            abort_unless($actor->can('manage-staff'), 403);
+
+            $role = $relevantRoles->firstWhere(
+                'id',
+                (int) $validated['role_id'],
+            );
+
+            if (! $role || ! $actor->can('assign-role', $role)) {
+                throw ValidationException::withMessages([
+                    'role_id' => 'You are not allowed to assign this role.',
+                ]);
+            }
+
+            $staff = new Staff([
+                'first_name' => $validated['first_name'],
+                'last_name' => $validated['last_name'],
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+            ]);
+
+            $staff->role()->associate($role);
+            $staff->is_active = true;
+            $staff->must_change_password = false;
+
+            try {
+                $staff->save();
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages([
+                    'email' => 'This email address is already in use.',
+                ]);
+            }
         });
 
         return redirect()->route('admin.staff');
