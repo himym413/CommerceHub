@@ -5,6 +5,7 @@ export type StaffMember = {
     last_name: string;
     email: string;
     is_active: boolean;
+    can_update: boolean;
 
     role: {
         id: number;

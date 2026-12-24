@@ -136,6 +136,11 @@ class AppServiceProvider extends ServiceProvider
 
             return true;
         });
+
+        Gate::define('update-staff', function (User|Staff $account, Staff $staff): bool {
+            return $account instanceof Staff
+                && $account->can('assign-role', $staff->role);
+        });
     }
 
     /**

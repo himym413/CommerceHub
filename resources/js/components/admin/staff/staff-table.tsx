@@ -129,18 +129,20 @@ export default function StaffTable({ staff, onChangeStatus }: StaffTableProps) {
                                             className="w-40"
                                         >
                                             <DropdownMenuGroup>
-                                                <DropdownMenuItem
-                                                    variant="default"
-                                                    className="cursor-pointer"
-                                                    render={
-                                                        <Link
-                                                            href={`/admin/staff/${id}/edit`}
-                                                        />
-                                                    }
-                                                >
-                                                    <Pencil aria-hidden="true" />
-                                                    Edit
-                                                </DropdownMenuItem>
+                                                {member.can_update && (
+                                                    <DropdownMenuItem
+                                                        variant="default"
+                                                        className="cursor-pointer"
+                                                        render={
+                                                            <Link
+                                                                href={`/admin/staff/${id}/edit`}
+                                                            />
+                                                        }
+                                                    >
+                                                        <Pencil aria-hidden="true" />
+                                                        Edit
+                                                    </DropdownMenuItem>
+                                                )}
 
                                                 <DropdownMenuItem
                                                     variant={

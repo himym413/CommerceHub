@@ -106,5 +106,13 @@ Route::middleware(['auth:staff,web', 'can:access-admin'])->prefix('admin')->name
 
         Route::post('/staff', [StaffController::class, 'store'])
             ->name('staff.store');
+
+        Route::get('/staff/{staff}/edit', [StaffController::class, 'edit'])
+            ->middleware('can:update-staff,staff')
+            ->name('staff.edit');
+
+        Route::patch('/staff/{staff}', [StaffController::class, 'update'])
+            ->middleware('can:update-staff,staff')
+            ->name('staff.update');
     });
 });

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreStaffRequest;
+use App\Http\Requests\Admin\UpdateStaffRequest;
 use App\Http\Requests\Admin\UpdateStaffStatusRequest;
 use App\Models\Role;
 use App\Models\Staff;
@@ -54,7 +55,10 @@ class StaffController extends Controller
                 '=',
                 'staff.role_id',
             )
-            ->with('role:id,name')
+            ->with([
+                'role:id,name,slug',
+                'role.permissions:id,name,access_level',
+            ])
             ->when(
                 $searchQuery !== '',
                 fn ($query) => $query
@@ -82,7 +86,19 @@ class StaffController extends Controller
             ->orderBy('staff.first_name')
             ->orderBy('staff.id')
             ->paginate(10)
-            ->withQueryString();
+            ->withQueryString()
+            ->through(fn (Staff $member) => [
+                ...$member->only([
+                    'id',
+                    'role_id',
+                    'first_name',
+                    'last_name',
+                    'email',
+                    'is_active',
+                ]),
+                'role' => $member->role->only(['id', 'name']),
+                'can_update' => $request->user()->can('update-staff', $member),
+            ]);
 
         return Inertia::render('admin/staff/index', [
             'staff' => $staff,
@@ -206,6 +222,143 @@ class StaffController extends Controller
 
             try {
                 $staff->save();
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages([
+                    'email' => 'This email address is already in use.',
+                ]);
+            }
+        });
+
+        return redirect()->route('admin.staff');
+    }
+
+    public function edit(Request $request, Staff $staff): Response
+    {
+        $roles = Role::select('id', 'name', 'slug')
+            ->with('permissions:id,name,access_level')
+            ->withSum('permissions as total_access_level', 'access_level')
+            ->orderByDesc('total_access_level')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get();
+
+        $roles = $roles
+            ->filter(
+                fn (Role $role) => $request->user()->can('assign-role', $role),
+            )
+            ->values()
+            ->map(fn (Role $role) => $role->only(['id', 'name']));
+
+        return Inertia::render('admin/staff/edit', [
+            'staff' => $staff->only([
+                'id',
+                'first_name',
+                'last_name',
+                'email',
+                'role_id',
+            ]),
+            'roles' => $roles,
+            'canChangeRole' => $request->user()->id !== $staff->id,
+        ]);
+    }
+
+    public function update(
+        UpdateStaffRequest $request,
+        Staff $staff,
+    ): RedirectResponse {
+        $validated = $request->validated();
+
+        DB::transaction(function () use ($request, $staff, $validated) {
+            $adminRole = Role::where('slug', 'admin')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedAccounts = Staff::whereIn('id', [
+                $request->user()->id,
+                $staff->id,
+            ])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $actor = $lockedAccounts->get($request->user()->id);
+            $lockedStaff = $lockedAccounts->get($staff->id);
+
+            abort_unless($actor instanceof Staff, 403);
+            abort_unless($lockedStaff instanceof Staff, 404);
+
+            $newRoleId = (int) $validated['role_id'];
+
+            $lockedRoles = Role::whereIn('id', [
+                $actor->role_id,
+                $lockedStaff->role_id,
+                $newRoleId,
+            ])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->with('permissions:id,name,access_level')
+                ->get()
+                ->keyBy('id');
+
+            $actorRole = $lockedRoles->get($actor->role_id);
+            $currentRole = $lockedRoles->get($lockedStaff->role_id);
+            $newRole = $lockedRoles->get($newRoleId);
+
+            abort_unless(
+                $actorRole instanceof Role && $currentRole instanceof Role,
+                403,
+            );
+
+            // Ensure authorization uses the freshly locked role models.
+            $actor->setRelation('role', $actorRole);
+            $lockedStaff->setRelation('role', $currentRole);
+
+            abort_unless($actor->can('update-staff', $lockedStaff), 403);
+
+            if (
+                $actor->id === $lockedStaff->id
+                && $newRoleId !== $lockedStaff->role_id
+            ) {
+                throw ValidationException::withMessages([
+                    'role_id' => 'You are not allowed to change your own role.',
+                ]);
+            }
+
+            if (! $newRole instanceof Role || ! $actor->can('assign-role', $newRole)) {
+                throw ValidationException::withMessages([
+                    'role_id' => 'You are not allowed to assign this role.',
+                ]);
+            }
+
+            if (
+                $lockedStaff->role_id === $adminRole->id
+                && $lockedStaff->is_active
+                && $newRole->id !== $adminRole->id
+            ) {
+                $activeAdminCount = Staff::where('role_id', $adminRole->id)
+                    ->where('is_active', true)
+                    ->count();
+
+                if ($activeAdminCount <= 1) {
+                    throw ValidationException::withMessages([
+                        'role_id' => 'At least one Admin account must remain active.',
+                    ]);
+                }
+            }
+
+            $lockedStaff->first_name = $validated['first_name'];
+            $lockedStaff->last_name = $validated['last_name'];
+            $lockedStaff->email = $validated['email'];
+
+            if ($lockedStaff->isDirty('email')) {
+                $lockedStaff->email_verified_at = null;
+            }
+
+            $lockedStaff->role()->associate($newRole);
+
+            try {
+                $lockedStaff->save();
             } catch (UniqueConstraintViolationException) {
                 throw ValidationException::withMessages([
                     'email' => 'This email address is already in use.',

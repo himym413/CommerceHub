@@ -858,3 +858,191 @@ describe('staff listing filters', function () {
         ],
     ]);
 });
+
+describe('staff listing edit permissions', function () {
+    beforeEach(function () {
+        $this->withoutVite();
+
+        $this->seed(RoleSeeder::class);
+        $this->seed(PermissionSeeder::class);
+        $this->seed(RolePermissionSeeder::class);
+    });
+
+    test('an Admin receives edit permission for every listed staff account', function () {
+        $adminRole = Role::where('slug', 'admin')->firstOrFail();
+        $managerRole = Role::where('slug', 'manager')->firstOrFail();
+        $employeeRole = Role::where('slug', 'employee')->firstOrFail();
+
+        $actor = Staff::factory()->for($adminRole)->create([
+            'is_active' => true,
+        ]);
+
+        Staff::factory()->for($adminRole)->create([
+            'is_active' => true,
+        ]);
+
+        Staff::factory()->for($managerRole)->create([
+            'is_active' => true,
+        ]);
+
+        Staff::factory()->for($employeeRole)->create([
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($actor, 'staff');
+
+        $this->get(route('admin.staff'))
+            ->assertOk()
+            ->assertInertia(
+                fn (Assert $page) => $page
+                    ->has('staff.data', 4)
+                    ->where(
+                        'staff.data',
+                        fn ($rows) => collect($rows)->every(
+                            fn ($row) => $row['can_update'] === true
+                                && array_keys($row['role']) === ['id', 'name'],
+                        ),
+                    )
+            );
+    });
+
+    test('delegated editors receive edit permission only for eligible accounts', function () {
+        $actorRole = Role::factory()->create();
+
+        $manageStaff = Permission::where('name', 'manage-staff')
+            ->where('access_level', AccessLevel::EDIT->value)
+            ->firstOrFail();
+
+        $viewProducts = Permission::where('name', 'manage-products')
+            ->where('access_level', AccessLevel::VIEW->value)
+            ->firstOrFail();
+
+        $editProducts = Permission::where('name', 'manage-products')
+            ->where('access_level', AccessLevel::EDIT->value)
+            ->firstOrFail();
+
+        $viewStock = Permission::where('name', 'manage-stock')
+            ->where('access_level', AccessLevel::VIEW->value)
+            ->firstOrFail();
+
+        $actorRole->permissions()->attach([
+            $manageStaff->id,
+            $viewProducts->id,
+        ]);
+
+        $lowerRole = Role::factory()->create();
+        $lowerRole->permissions()->attach($viewProducts);
+
+        $higherRole = Role::factory()->create();
+        $higherRole->permissions()->attach($editProducts);
+
+        $unrelatedRole = Role::factory()->create();
+        $unrelatedRole->permissions()->attach($viewStock);
+
+        $actor = Staff::factory()->for($actorRole)->create([
+            'is_active' => true,
+        ]);
+
+        $lowerTarget = Staff::factory()->for($lowerRole)->create();
+        $higherTarget = Staff::factory()->for($higherRole)->create();
+        $unrelatedTarget = Staff::factory()->for($unrelatedRole)->create();
+
+        $adminTarget = Staff::factory()
+            ->for(Role::where('slug', 'admin')->firstOrFail())
+            ->create();
+
+        $expectedFlags = collect([
+            $actor->id => true,
+            $lowerTarget->id => true,
+            $higherTarget->id => false,
+            $unrelatedTarget->id => false,
+            $adminTarget->id => false,
+        ])->sortKeys()->all();
+
+        $this->actingAs($actor, 'staff');
+
+        $this->get(route('admin.staff'))
+            ->assertOk()
+            ->assertInertia(
+                fn (Assert $page) => $page
+                    ->has('staff.data', 5)
+                    ->where(
+                        'staff.data',
+                        fn ($rows) => collect($rows)
+                            ->mapWithKeys(fn ($row) => [
+                                $row['id'] => $row['can_update'],
+                            ])
+                            ->sortKeys()
+                            ->all() === $expectedFlags,
+                    )
+            );
+    });
+
+    test('the Admin edit flag stays false for a non-admin with every Edit permission', function () {
+        $adminRole = Role::where('slug', 'admin')->firstOrFail();
+        $adminRole->update(['name' => 'Store Owner']);
+
+        $actorRole = Role::factory()->create();
+
+        $actorRole->permissions()->sync(
+            $adminRole->permissions()->pluck('permissions.id')->all(),
+        );
+
+        $actor = Staff::factory()->for($actorRole)->create([
+            'is_active' => true,
+        ]);
+
+        $adminTarget = Staff::factory()->for($adminRole)->create([
+            'is_active' => true,
+        ]);
+
+        $expectedFlags = collect([
+            $actor->id => true,
+            $adminTarget->id => false,
+        ])->sortKeys()->all();
+
+        $this->actingAs($actor, 'staff');
+
+        $this->get(route('admin.staff'))
+            ->assertOk()
+            ->assertInertia(
+                fn (Assert $page) => $page
+                    ->has('staff.data', 2)
+                    ->where(
+                        'staff.data',
+                        fn ($rows) => collect($rows)
+                            ->mapWithKeys(fn ($row) => [
+                                $row['id'] => $row['can_update'],
+                            ])
+                            ->sortKeys()
+                            ->all() === $expectedFlags,
+                    )
+            );
+    });
+
+    test('staff with View permission receive false edit flags', function () {
+        $role = Role::factory()->create();
+
+        $permission = Permission::where('name', 'manage-staff')
+            ->where('access_level', AccessLevel::VIEW->value)
+            ->firstOrFail();
+
+        $role->permissions()->attach($permission);
+
+        $actor = Staff::factory()->for($role)->create([
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($actor, 'staff');
+
+        $this->get(route('admin.staff'))
+            ->assertOk()
+            ->assertInertia(
+                fn (Assert $page) => $page
+                    ->has('staff.data', 1)
+                    ->where('staff.data.0.id', $actor->id)
+                    ->where('staff.data.0.can_update', false)
+                    ->where('auth.can.manageStaff', false)
+            );
+    });
+});
