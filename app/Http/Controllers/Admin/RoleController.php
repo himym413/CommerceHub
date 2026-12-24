@@ -8,8 +8,10 @@ use App\Http\Requests\Admin\StoreRoleRequest;
 use App\Http\Requests\Admin\UpdateRoleRequest;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\Staff;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -18,7 +20,7 @@ use Inertia\Response;
 
 class RoleController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $roles = Role::select('id', 'name', 'slug', 'description')
             ->with('permissions:id,name,label,description,access_level')
@@ -28,6 +30,11 @@ class RoleController extends Controller
             ->orderBy('name')
             ->orderBy('id')
             ->get();
+
+        $roles->each(fn (Role $role) => $role->setAttribute(
+            'can_update',
+            $request->user()->can('update-role', $role),
+        ));
 
         return Inertia::render('admin/roles/index', [
             'roles' => $roles,
@@ -64,7 +71,24 @@ class RoleController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($slug, $validated) {
+        DB::transaction(function () use ($request, $slug, $validated) {
+            Role::where('slug', 'admin')->lockForUpdate()->firstOrFail();
+
+            $actor = Staff::whereKey($request->user()->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $actorRole = Role::whereKey($actor->role_id)
+                ->lockForUpdate()
+                ->with('permissions:id,name,access_level')
+                ->firstOrFail();
+
+            $actor->setRelation('role', $actorRole);
+
+            abort_unless($actor->can('manage-roles'), 403);
+
+            $this->ensurePermissionLevelsAllowed($actor, $validated['permissions']);
+
             try {
                 $role = Role::create([
                     'name' => $validated['name'],
@@ -96,10 +120,31 @@ class RoleController extends Controller
     {
         $validated = $request->validated();
 
-        DB::transaction(function () use ($role, $validated) {
-            $lockedRole = Role::whereKey($role->id)
+        DB::transaction(function () use ($request, $role, $validated) {
+            Role::where('slug', 'admin')->lockForUpdate()->firstOrFail();
+
+            $actor = Staff::whereKey($request->user()->id)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $lockedRoles = Role::whereIn('id', [$actor->role_id, $role->id])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->with('permissions:id,name,access_level')
+                ->get()
+                ->keyBy('id');
+
+            $actorRole = $lockedRoles->get($actor->role_id);
+            $lockedRole = $lockedRoles->get($role->id);
+
+            abort_unless($actorRole instanceof Role, 403);
+            abort_unless($lockedRole instanceof Role, 404);
+
+            $actor->setRelation('role', $actorRole);
+
+            abort_unless($actor->can('update-role', $lockedRole), 403);
+
+            $this->ensurePermissionLevelsAllowed($actor, $validated['permissions'], $lockedRole);
 
             $permissionIds = [];
 
@@ -146,5 +191,25 @@ class RoleController extends Controller
         });
 
         return redirect(route('admin.roles'));
+    }
+
+    /** @param array<int, array{name: string, access_level: int|string}> $permissions */
+    private function ensurePermissionLevelsAllowed(Staff $actor, array $permissions, ?Role $role = null): void
+    {
+        $errors = [];
+
+        foreach ($permissions as $index => $permission) {
+            $level = (int) $permission['access_level'];
+
+            if ($role?->slug === 'admin' && $level !== AccessLevel::EDIT->value) {
+                $errors["permissions.{$index}.access_level"] = 'The Admin role must retain Edit access for every permission.';
+            } elseif (! $actor->canGrantPermissionLevels([$permission['name'] => $level])) {
+                $errors["permissions.{$index}.access_level"] = 'You cannot grant an access level higher than your own.';
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 }

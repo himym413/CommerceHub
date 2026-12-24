@@ -22,6 +22,7 @@ type RoleDetailsProps = {
 export default function RoleDetails({ role }: RoleDetailsProps) {
     const { auth } = usePage().props;
     const canManageRoles = auth.can.manageRoles;
+    const canUpdateRole = canManageRoles && role.can_update;
 
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
@@ -40,7 +41,7 @@ export default function RoleDetails({ role }: RoleDetailsProps) {
                 onSubmit={(event) => {
                     event.preventDefault();
 
-                    if (!canManageRoles || form.processing) {
+                    if (!canUpdateRole || form.processing) {
                         return;
                     }
 
@@ -108,7 +109,7 @@ export default function RoleDetails({ role }: RoleDetailsProps) {
                                 id="role-name"
                                 name="name"
                                 value={form.data.name}
-                                readOnly={!canManageRoles || form.processing}
+                                readOnly={!canUpdateRole || form.processing}
                                 required
                                 maxLength={100}
                                 onChange={(event) =>
@@ -134,7 +135,7 @@ export default function RoleDetails({ role }: RoleDetailsProps) {
                                 id="role-description"
                                 name="description"
                                 value={form.data.description}
-                                readOnly={!canManageRoles || form.processing}
+                                readOnly={!canUpdateRole || form.processing}
                                 maxLength={255}
                                 placeholder="No description provided."
                                 onChange={(event) =>
@@ -157,7 +158,7 @@ export default function RoleDetails({ role }: RoleDetailsProps) {
                         values={form.data.permissions}
                         errors={form.errors}
                         readOnly={
-                            !canManageRoles ||
+                            !canUpdateRole ||
                             form.processing ||
                             role.slug === 'admin'
                         }
@@ -179,7 +180,7 @@ export default function RoleDetails({ role }: RoleDetailsProps) {
                         Changes apply to everyone with this role.
                     </p>
 
-                    {canManageRoles && (
+                    {canUpdateRole && (
                         <div className="flex items-center gap-2">
                             <Button
                                 type="button"

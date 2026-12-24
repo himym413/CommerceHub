@@ -46,7 +46,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 name: 'Staff',
                 url: '/admin/staff',
                 icon: <Users />,
-                visible: true,
+                visible: auth.can.viewStaff,
             },
             {
                 name: 'Roles',
@@ -56,6 +56,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             },
         ],
     };
+
+    const administrationItems = data.administration.filter(
+        (item) => item.visible,
+    );
 
     return (
         <Sidebar collapsible="icon" {...props}>
@@ -81,11 +85,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <NavOperations
                     items={data.operations.filter((item) => item.visible)}
                 />
-                <NavAdministration
-                    projects={data.administration.filter(
-                        (item) => item.visible,
-                    )}
-                />
+                {administrationItems.length > 0 && (
+                    <NavAdministration
+                        projects={data.administration.filter(
+                            (item) => item.visible,
+                        )}
+                    />
+                )}
             </SidebarContent>
             <SidebarRail />
         </Sidebar>

@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Storefront\HomeController;
@@ -90,5 +91,28 @@ Route::middleware(['auth:staff,web', 'can:access-admin'])->prefix('admin')->name
 
         Route::delete('/roles/{role}', [RoleController::class, 'destroy'])
             ->name('roles.destroy');
+    });
+
+    Route::get('/staff', [StaffController::class, 'index'])
+        ->middleware('can:view-staff')
+        ->name('staff');
+
+    Route::middleware('can:manage-staff')->group(function () {
+        Route::patch('/staff/{staff}/status', [StaffController::class, 'updateStatus'])
+            ->name('staff.status.update');
+
+        Route::get('/staff/create', [StaffController::class, 'create'])
+            ->name('staff.create');
+
+        Route::post('/staff', [StaffController::class, 'store'])
+            ->name('staff.store');
+
+        Route::get('/staff/{staff}/edit', [StaffController::class, 'edit'])
+            ->middleware('can:update-staff,staff')
+            ->name('staff.edit');
+
+        Route::patch('/staff/{staff}', [StaffController::class, 'update'])
+            ->middleware('can:update-staff,staff')
+            ->name('staff.update');
     });
 });

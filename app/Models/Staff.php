@@ -53,6 +53,34 @@ class Staff extends Authenticatable
             ->exists();
     }
 
+    /** @param array<string, int> $permissionLevels */
+    public function canGrantPermissionLevels(array $permissionLevels): bool
+    {
+        if (! $this->is_active) {
+            return false;
+        }
+
+        $this->loadMissing('role.permissions');
+
+        if ($this->role->slug === 'admin') {
+            return true;
+        }
+
+        $actorLevels = $this->role->permissions->mapWithKeys(
+            fn (Permission $permission) => [
+                $permission->name => $permission->access_level->value,
+            ],
+        );
+
+        foreach ($permissionLevels as $name => $level) {
+            if ($level > $actorLevels->get($name, AccessLevel::NONE->value)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     protected function casts(): array
     {
         return [

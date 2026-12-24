@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\AccessLevel;
+use App\Models\Role;
 use App\Models\Staff;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -80,6 +81,98 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-roles', function (User|Staff $account): bool {
             return $account instanceof Staff
                 && $account->hasPermissionLevel('manage-roles', AccessLevel::EDIT);
+        });
+
+        Gate::define('update-role', function (User|Staff $account, Role $role): bool {
+            if (! $account instanceof Staff || ! $account->is_active) {
+                return false;
+            }
+
+            $account->loadMissing('role.permissions');
+
+            $canManageRoles = $account->role->permissions->contains(
+                fn ($permission) => $permission->name === 'manage-roles'
+                    && $permission->access_level === AccessLevel::EDIT,
+            );
+
+            if (! $canManageRoles) {
+                return false;
+            }
+
+            if ($account->role->slug === 'admin') {
+                return true;
+            }
+
+            if ($role->slug === 'admin') {
+                return false;
+            }
+
+            $role->loadMissing('permissions');
+
+            return $account->canGrantPermissionLevels(
+                $role->permissions->mapWithKeys(fn ($permission) => [
+                    $permission->name => $permission->access_level->value,
+                ])->all(),
+            );
+        });
+
+        Gate::define('view-staff', function (User|Staff $account): bool {
+            return $account instanceof Staff
+                && $account->hasPermissionLevel('manage-staff', AccessLevel::VIEW);
+        });
+
+        Gate::define('manage-staff', function (User|Staff $account): bool {
+            return $account instanceof Staff
+                && $account->hasPermissionLevel('manage-staff', AccessLevel::EDIT);
+        });
+
+        Gate::define('assign-role', function (User|Staff $account, Role $role): bool {
+            if (! $account instanceof Staff || ! $account->is_active) {
+                return false;
+            }
+
+            $account->loadMissing('role.permissions');
+
+            $actorLevels = $account->role->permissions->mapWithKeys(
+                fn ($permission) => [
+                    $permission->name => $permission->access_level->value,
+                ],
+            );
+
+            if (
+                $actorLevels->get('manage-staff', AccessLevel::NONE->value)
+                < AccessLevel::EDIT->value
+            ) {
+                return false;
+            }
+
+            if ($account->role->slug === 'admin') {
+                return true;
+            }
+
+            if ($role->slug === 'admin') {
+                return false;
+            }
+
+            $role->loadMissing('permissions');
+
+            foreach ($role->permissions as $permission) {
+                $actorLevel = $actorLevels->get(
+                    $permission->name,
+                    AccessLevel::NONE->value,
+                );
+
+                if ($permission->access_level->value > $actorLevel) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
+        Gate::define('update-staff', function (User|Staff $account, Staff $staff): bool {
+            return $account instanceof Staff
+                && $account->can('assign-role', $staff->role);
         });
     }
 
