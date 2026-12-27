@@ -1,6 +1,8 @@
 import { CartContext } from '@/contexts/cart-context';
+import { readCart, writeCart } from '@/lib/cart';
 import type { CartItem } from '@/types/cart';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
+import { toast } from './ui/toast';
 
 type CartProviderProps = {
     children: ReactNode;
@@ -8,8 +10,31 @@ type CartProviderProps = {
 
 export default function CartProvider({ children }: CartProviderProps) {
     const [items, setItems] = useState<CartItem[]>([]);
+    const [isLoaded, setIsLoaded] = useState(false);
+
+    useEffect(() => {
+        setItems(readCart());
+        setIsLoaded(true);
+    }, []);
+
+    useEffect(() => {
+        if (!isLoaded) {
+            return;
+        }
+
+        if (!writeCart(items)) {
+            toast.add({
+                title: 'Your cart could not be saved in this browser.',
+                type: 'error',
+            });
+        }
+    }, [items, isLoaded]);
 
     function increaseQuantity(productId: number, maxQuantity: number): void {
+        if (!isLoaded) {
+            return;
+        }
+
         if (
             !Number.isSafeInteger(productId) ||
             productId <= 0 ||
@@ -50,6 +75,10 @@ export default function CartProvider({ children }: CartProviderProps) {
     }
 
     function decreaseQuantity(productId: number): void {
+        if (!isLoaded) {
+            return;
+        }
+
         if (!Number.isSafeInteger(productId) || productId <= 0) {
             return;
         }
@@ -78,7 +107,9 @@ export default function CartProvider({ children }: CartProviderProps) {
     }
 
     return (
-        <CartContext value={{ items, increaseQuantity, decreaseQuantity }}>
+        <CartContext
+            value={{ items, increaseQuantity, decreaseQuantity, isLoaded }}
+        >
             {children}
         </CartContext>
     );

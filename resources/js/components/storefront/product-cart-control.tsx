@@ -8,6 +8,7 @@ type ProductCartControlProps = {
     onIncrease: () => void;
     onDecrease: () => void;
     cartIsFull?: boolean;
+    disabled?: boolean;
 };
 
 export default function ProductCartControl({
@@ -17,6 +18,7 @@ export default function ProductCartControl({
     onIncrease,
     onDecrease,
     cartIsFull = false,
+    disabled = false,
 }: ProductCartControlProps) {
     if (quantity === 0) {
         return (
@@ -24,7 +26,7 @@ export default function ProductCartControl({
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={maxQuantity <= 0 || cartIsFull}
+                disabled={disabled || maxQuantity <= 0 || cartIsFull}
                 onClick={onIncrease}
                 aria-label={
                     maxQuantity <= 0
@@ -59,6 +61,7 @@ export default function ProductCartControl({
                 variant="ghost"
                 size="icon"
                 onClick={onDecrease}
+                disabled={disabled}
                 aria-label={`Decrease quantity of ${productName}`}
                 className="size-8 cursor-pointer rounded-md text-storefront-brand hover:bg-storefront-brand/10 hover:text-storefront-brand"
             >
@@ -77,7 +80,7 @@ export default function ProductCartControl({
                 type="button"
                 variant="ghost"
                 size="icon"
-                disabled={quantity >= maxQuantity}
+                disabled={disabled || quantity >= maxQuantity}
                 onClick={onIncrease}
                 aria-label={`Increase quantity of ${productName}`}
                 className="size-8 cursor-pointer rounded-md text-storefront-brand hover:bg-storefront-brand/10 hover:text-storefront-brand"
