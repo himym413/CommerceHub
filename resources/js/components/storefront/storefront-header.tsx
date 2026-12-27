@@ -1,7 +1,7 @@
-import { useCart } from '@/hooks/use-cart';
 import { Link, usePage } from '@inertiajs/react';
-import { Menu, ShoppingCart, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useRef, useState } from 'react';
+import CartPopover from './cart-popover';
 
 type Auth = {
     isAuthenticated: boolean;
@@ -17,14 +17,8 @@ const navigationLinkClass =
 
 export default function StorefrontHeader() {
     const { auth } = usePage<{ auth: Auth }>().props;
-    const { items } = useCart();
     const [isOpenMenu, setIsOpenMenu] = useState(false);
     const menuButtonRef = useRef<HTMLButtonElement>(null);
-
-    const cartQuantity = items.reduce(
-        (total, item) => total + item.quantity,
-        0,
-    );
 
     function closeMenu() {
         setIsOpenMenu(false);
@@ -111,26 +105,7 @@ export default function StorefrontHeader() {
                             className="mx-1 hidden h-6 w-px bg-storefront-border md:block"
                         />
 
-                        <button
-                            type="button"
-                            disabled
-                            aria-label={`Cart, ${cartQuantity} ${cartQuantity === 1 ? 'item' : 'items'}`}
-                            title="Cart is coming soon"
-                            className="inline-flex h-10 shrink-0 cursor-not-allowed items-center gap-2 rounded-full border border-storefront-border bg-storefront-canvas px-3 text-storefront-muted"
-                        >
-                            <ShoppingCart
-                                aria-hidden="true"
-                                className="size-4.5"
-                            />
-
-                            <span className="hidden text-sm font-semibold sm:inline">
-                                Cart
-                            </span>
-
-                            <span className="flex size-5 items-center justify-center rounded-full bg-storefront-brand/10 text-xs font-bold text-storefront-brand">
-                                {cartQuantity}
-                            </span>
-                        </button>
+                        <CartPopover onOpen={() => setIsOpenMenu(false)} />
 
                         <button
                             ref={menuButtonRef}

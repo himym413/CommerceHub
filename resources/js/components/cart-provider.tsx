@@ -106,9 +106,25 @@ export default function CartProvider({ children }: CartProviderProps) {
         });
     }
 
+    function removeItem(productId: number): void {
+        if (!isLoaded || !Number.isSafeInteger(productId) || productId <= 0) {
+            return;
+        }
+
+        setItems((currentItems) =>
+            currentItems.filter((item) => item.product_id !== productId),
+        );
+    }
+
     return (
         <CartContext
-            value={{ items, increaseQuantity, decreaseQuantity, isLoaded }}
+            value={{
+                items,
+                increaseQuantity,
+                decreaseQuantity,
+                isLoaded,
+                removeItem,
+            }}
         >
             {children}
         </CartContext>
