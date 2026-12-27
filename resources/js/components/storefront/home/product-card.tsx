@@ -1,22 +1,38 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import { useCart } from '@/hooks/use-cart';
 import type { ProductWithCategory } from '@/types/product';
 import { Link } from '@inertiajs/react';
+import ProductCartControl from '../product-cart-control';
+import { MAX_CART_ITEMS, MAX_CART_QUANTITY } from '@/lib/cart';
 
 type ProductCardProps = {
     product: ProductWithCategory;
 };
 
 export default function ProductCard({ product }: ProductCardProps) {
+    const { items, increaseQuantity, decreaseQuantity, isLoaded } = useCart();
+
+    const quantity =
+        items.find((item) => item.product_id === product.id)?.quantity ?? 0;
+
+    const maxQuantity = Math.min(product.available_stock, MAX_CART_QUANTITY);
+    const cartIsFull = items.length >= MAX_CART_ITEMS;
     const inStock = product.available_stock > 0;
 
     return (
         <li>
-            <Link
-                href={`/products/${product.id}`}
-                className="group block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-storefront-brand"
-            >
-                {' '}
-                <Card className="h-full">
+            <Card className="h-full">
+                <Link
+                    href={`/products/${product.id}`}
+                    className="group block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-storefront-brand"
+                >
+                    {' '}
                     <CardHeader>
                         <img
                             src={
@@ -55,8 +71,22 @@ export default function ProductCard({ product }: ProductCardProps) {
                             </div>
                         </div>
                     </CardContent>
-                </Card>
-            </Link>
+                </Link>
+
+                <CardFooter className="mt-auto justify-end">
+                    <ProductCartControl
+                        productName={product.name}
+                        quantity={quantity}
+                        maxQuantity={maxQuantity}
+                        cartIsFull={cartIsFull}
+                        onIncrease={() =>
+                            increaseQuantity(product.id, maxQuantity)
+                        }
+                        onDecrease={() => decreaseQuantity(product.id)}
+                        disabled={!isLoaded}
+                    />
+                </CardFooter>
+            </Card>
         </li>
     );
 }

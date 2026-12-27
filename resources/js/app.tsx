@@ -1,5 +1,6 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { Toaster } from './components/ui/toast';
+import CartProvider from './components/cart-provider';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -10,10 +11,10 @@ void createInertiaApp({
     },
     withApp(app) {
         return (
-            <>
+            <CartProvider>
                 {app}
                 <Toaster />
-            </>
+            </CartProvider>
         );
     },
 });

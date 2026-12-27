@@ -1,127 +1,160 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Menu, ShoppingCart, X } from 'lucide-react';
-import { useState } from 'react';
+import { Menu, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import CartPopover from './cart-popover';
 
 type Auth = {
     isAuthenticated: boolean;
 };
 
+const navigation = [
+    { label: 'Categories', href: '/#categories' },
+    { label: 'Products', href: '/#products' },
+];
+
+const navigationLinkClass =
+    'flex h-10 items-center rounded-full px-4 text-sm font-semibold text-storefront-muted transition-colors hover:bg-storefront-brand/5 hover:text-storefront-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-storefront-brand';
+
 export default function StorefrontHeader() {
-    const [isOpenMenu, setIsOpenMenu] = useState(false);
     const { auth } = usePage<{ auth: Auth }>().props;
+    const [isOpenMenu, setIsOpenMenu] = useState(false);
+    const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+    function closeMenu() {
+        setIsOpenMenu(false);
+    }
+
+    const accountActions = auth.isAuthenticated ? (
+        <Link
+            href="/logout"
+            method="post"
+            as="button"
+            type="button"
+            onClick={closeMenu}
+            className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full border border-storefront-border px-4 text-sm font-semibold text-storefront-muted transition-colors hover:bg-storefront-brand/5 hover:text-storefront-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-storefront-brand md:flex-none"
+        >
+            Log out
+        </Link>
+    ) : (
+        <>
+            <Link
+                href="/login"
+                onClick={closeMenu}
+                className="inline-flex h-10 flex-1 items-center justify-center rounded-full px-4 text-sm font-semibold text-storefront-muted transition-colors hover:bg-storefront-brand/5 hover:text-storefront-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-storefront-brand md:flex-none"
+            >
+                Log in
+            </Link>
+
+            <Link
+                href="/register"
+                onClick={closeMenu}
+                className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-storefront-brand px-5 text-sm font-semibold text-storefront-canvas shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-storefront-brand md:flex-none"
+            >
+                Register
+            </Link>
+        </>
+    );
 
     return (
-        <nav className="relative mb-3 border-b border-storefront-border bg-storefront-surface font-storefront-body font-semibold">
-            <div className="mx-auto flex h-14 max-w-storefront items-center justify-between px-storefront-gutter py-2">
-                <a href="/">
-                    <img
-                        className="block w-40"
-                        src="/images/commercehub-logo.png"
-                        alt="CommerceHub"
-                    />
-                </a>
+        <header
+            className="relative z-30 mb-3 border-b border-storefront-border bg-storefront-surface font-storefront-body"
+            onKeyDown={(event) => {
+                if (event.key === 'Escape' && isOpenMenu) {
+                    event.preventDefault();
+                    closeMenu();
+                    menuButtonRef.current?.focus();
+                }
+            }}
+        >
+            <nav aria-label="Main navigation">
+                <div className="mx-auto flex h-18 max-w-storefront items-center justify-between gap-4 px-storefront-gutter">
+                    <Link
+                        href="/"
+                        aria-label="CommerceHub home"
+                        onClick={closeMenu}
+                        className="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-storefront-brand"
+                    >
+                        <img
+                            src="/images/commercehub-logo.png"
+                            alt="CommerceHub"
+                            className="block h-auto w-36 sm:w-40"
+                        />
+                    </Link>
 
-                <ul className="hidden items-center gap-5 xs:inline-flex">
-                    <li>
-                        <a href="/#categories">Categories</a>
-                    </li>
-                    <li>
-                        <a href="/#products">Products</a>
-                    </li>
-                </ul>
+                    <ul className="hidden flex-1 items-center justify-center gap-1 md:flex">
+                        {navigation.map(({ label, href }) => (
+                            <li key={href}>
+                                <Link
+                                    href={href}
+                                    onClick={closeMenu}
+                                    className={navigationLinkClass}
+                                >
+                                    {label}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
 
-                <button
-                    type="button"
-                    className="inline-flex size-11 items-center justify-center rounded-md text-storefront-brand focus-visible:outline-2 sm:hidden"
-                    aria-label={
-                        isOpenMenu ? 'Close navigation' : 'Open navigation'
-                    }
-                    aria-expanded={isOpenMenu}
-                    aria-controls="storefront-menu"
-                    onClick={() => setIsOpenMenu((open) => !open)}
-                >
-                    <Menu
-                        className={`size-6 ${isOpenMenu ? 'hidden' : 'block'}`}
-                        aria-hidden="true"
-                    />
-                    <X
-                        className={`size-6 ${isOpenMenu ? 'block' : 'hidden'}`}
-                        aria-hidden="true"
-                    />
-                </button>
+                    <div className="flex shrink-0 items-center gap-2">
+                        <div className="hidden items-center gap-1 md:flex">
+                            {accountActions}
+                        </div>
 
-                <ul
+                        <span
+                            aria-hidden="true"
+                            className="mx-1 hidden h-6 w-px bg-storefront-border md:block"
+                        />
+
+                        <CartPopover onOpen={() => setIsOpenMenu(false)} />
+
+                        <button
+                            ref={menuButtonRef}
+                            type="button"
+                            aria-label={
+                                isOpenMenu
+                                    ? 'Close navigation'
+                                    : 'Open navigation'
+                            }
+                            aria-expanded={isOpenMenu}
+                            aria-controls="storefront-menu"
+                            onClick={() => setIsOpenMenu((open) => !open)}
+                            className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full border border-storefront-border text-storefront-brand transition-colors hover:bg-storefront-brand/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-storefront-brand md:hidden"
+                        >
+                            {isOpenMenu ? (
+                                <X aria-hidden="true" className="size-5" />
+                            ) : (
+                                <Menu aria-hidden="true" className="size-5" />
+                            )}
+                        </button>
+                    </div>
+                </div>
+
+                <div
                     id="storefront-menu"
-                    className={`absolute top-full right-25 left-25 z-10 mt-2 flex-col items-center gap-storefront-gap rounded-2xl bg-storefront-canvas py-5 opacity-95 sm:relative sm:inset-0 sm:mt-0 sm:flex sm:flex-row sm:rounded-none sm:bg-transparent sm:opacity-100 ${isOpenMenu ? 'flex' : 'hidden'}`}
+                    hidden={!isOpenMenu}
+                    className="border-t border-storefront-border bg-storefront-surface md:hidden"
                 >
-                    <li className="xs:hidden">
-                        <a
-                            href="/#categories"
-                            onClick={() => setIsOpenMenu(false)}
-                        >
-                            Categories
-                        </a>
-                    </li>
-                    <li className="xs:hidden">
-                        <a
-                            href="/#products"
-                            onClick={() => setIsOpenMenu(false)}
-                        >
-                            Products
-                        </a>
-                    </li>
-                    {!auth.isAuthenticated && (
-                        <li>
-                            <a
-                                href="/login"
-                                onClick={() => setIsOpenMenu(false)}
-                            >
-                                Log in
-                            </a>
-                        </li>
-                    )}
-                    {!auth.isAuthenticated && (
-                        <li>
-                            <a
-                                href="/register"
-                                onClick={() => setIsOpenMenu(false)}
-                            >
-                                Register
-                            </a>
-                        </li>
-                    )}
-                    <li>
-                        <a
-                            href="/cart"
-                            className="inline-flex items-center gap-2"
-                            onClick={() => setIsOpenMenu(false)}
-                        >
-                            <ShoppingCart
-                                size={20}
-                                color="var(--color-storefront-brand)"
-                                aria-hidden="true"
-                            />
-                            <span>Cart</span>
-                            <span className="rounded-full bg-storefront-brand px-2 pb-0.5 text-sm text-storefront-canvas">
-                                0
-                            </span>
-                        </a>
-                    </li>
-                    {auth.isAuthenticated && (
-                        <li>
-                            <Link
-                                href="/logout"
-                                method="post"
-                                as="button"
-                                onClick={() => setIsOpenMenu(false)}
-                                className="cursor-pointer"
-                            >
-                                Logout
-                            </Link>
-                        </li>
-                    )}
-                </ul>
-            </div>
-        </nav>
+                    <div className="mx-auto max-w-storefront px-storefront-gutter py-4">
+                        <ul className="grid gap-1">
+                            {navigation.map(({ label, href }) => (
+                                <li key={href}>
+                                    <Link
+                                        href={href}
+                                        onClick={closeMenu}
+                                        className={navigationLinkClass}
+                                    >
+                                        {label}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+
+                        <div className="mt-4 flex items-center gap-2 border-t border-storefront-border pt-4">
+                            {accountActions}
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        </header>
     );
 }

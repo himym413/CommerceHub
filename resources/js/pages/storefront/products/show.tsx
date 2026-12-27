@@ -1,4 +1,7 @@
+import ProductCartControl from '@/components/storefront/product-cart-control';
 import StorefrontHeader from '@/components/storefront/storefront-header';
+import { useCart } from '@/hooks/use-cart';
+import { MAX_CART_ITEMS, MAX_CART_QUANTITY } from '@/lib/cart';
 import type { ProductWithCategory } from '@/types/product';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
@@ -8,6 +11,13 @@ type ShowProductProps = {
 };
 
 export default function ShowProduct({ product }: ShowProductProps) {
+    const { items, increaseQuantity, decreaseQuantity, isLoaded } = useCart();
+
+    const quantity =
+        items.find((item) => item.product_id === product.id)?.quantity ?? 0;
+
+    const maxQuantity = Math.min(product.available_stock, MAX_CART_QUANTITY);
+    const cartIsFull = items.length >= MAX_CART_ITEMS;
     const inStock = product.available_stock > 0;
 
     return (
@@ -115,6 +125,25 @@ export default function ShowProduct({ product }: ShowProductProps) {
                                     KM
                                 </span>
                             </p>
+
+                            <div className="mt-6">
+                                <ProductCartControl
+                                    productName={product.name}
+                                    quantity={quantity}
+                                    maxQuantity={maxQuantity}
+                                    cartIsFull={cartIsFull}
+                                    onIncrease={() =>
+                                        increaseQuantity(
+                                            product.id,
+                                            maxQuantity,
+                                        )
+                                    }
+                                    onDecrease={() =>
+                                        decreaseQuantity(product.id)
+                                    }
+                                    disabled={!isLoaded}
+                                />
+                            </div>
 
                             {product.description && (
                                 <section
