@@ -4,11 +4,20 @@ namespace App\Models;
 
 use App\Enums\OrderStatus;
 use Database\Factories\OrderFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int|null $user_id
+ * @property OrderStatus $status
+ * @property int $subtotal_cents
+ * @property int $delivery_fee_cents
+ * @property int $total_cents
+ * @property-read Collection<int, OrderItem> $items
+ */
 class Order extends Model
 {
     /** @use HasFactory<OrderFactory> */

@@ -9,6 +9,7 @@ import { useCartPreview } from '@/hooks/use-cart-preview';
 import { ShoppingCart, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import CartPreviewContent from './cart-preview-content';
+import { Link } from '@inertiajs/react';
 
 type CartPopoverProps = {
     onOpen?: () => void;
@@ -99,7 +100,17 @@ export default function CartPopover({ onOpen }: CartPopoverProps) {
                     onNavigate={() => setIsOpen(false)}
                 />
 
-                <div className="shrink-0 border-t border-storefront-border px-5 py-4">
+                <div className="flex shrink-0 flex-col gap-2 border-t border-storefront-border px-5 py-4">
+                    {isLoaded && items.length > 0 && (
+                        <Link
+                            href="/checkout"
+                            onClick={() => setIsOpen(false)}
+                            className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-storefront-brand px-4 text-sm font-semibold text-storefront-canvas transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-storefront-brand"
+                        >
+                            Proceed to checkout
+                        </Link>
+                    )}
+
                     <Button
                         type="button"
                         variant="outline"
